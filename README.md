@@ -5,9 +5,11 @@ The project follows Clean Architecture: the domain layer is pure C++ with no ext
 dependencies, the CLI writes JSONL to stdout and diagnostics to stderr, and persistence
 uses SQLite with WAL mode, prepared statements, and an explicit enclosing transaction.
 
-All third-party libraries (CLI11, GoogleTest, nlohmann/json) are pulled automatically
-through CMake `FetchContent`, so **no manual installation is required** beyond the
-system `libsqlite3-dev` package (preinstalled on the GitHub Actions Ubuntu image).
+All third-party libraries (CLI11, GoogleTest, Google Benchmark, nlohmann/json) are pulled
+automatically through CMake `FetchContent`, so **no manual installation is required**
+beyond the system `libsqlite3-dev` package.
+
+📖 **[View Full API Documentation](https://<chenhaozhe123>.github.io/optpricer/)** *(Generated via Doxygen and GitHub Pages)*
 
 ---
 
@@ -15,16 +17,19 @@ system `libsqlite3-dev` package (preinstalled on the GitHub Actions Ubuntu image
 
 ```text
 optpricer/
-├── CMakeLists.txt                      # Root build script (FetchContent for CLI11 / GTest / json)
+├── CMakeLists.txt                      # Root build script (FetchContent for CLI11 / GTest / Benchmark / json)
 ├── Dockerfile                          # Multi-stage build (build -> runtime)
+├── Doxyfile                            # Doxygen configuration for API documentation
 ├── README.md                           # This file
+├── AGENTS.md                           # Instructions for AI coding agents
+├── CLAUDE.md                           # Claude Code specific instruction (imports AGENTS.md)
 ├── .clang-format                       # Code formatting rules
 ├── .clang-tidy                         # Static analysis configuration
 ├── .gitignore                          # Ignore build artifacts and local DB files
 │
 ├── .github/
 │   └── workflows/
-│       └── ci.yml                      # CI: build -> test -> docker build -> smoke test
+│       └── ci.yml                      # CI: build -> test -> benchmark -> docker build -> deploy docs
 │
 ├── include/
 │   └── optpricer/                      # Public headers (dependency-inversion boundaries)
@@ -44,15 +49,8 @@ optpricer/
 │
 ├── src/                                # Implementations
 │   ├── domain/
-│   │   ├── black_scholes.cpp
-│   │   ├── implied_vol.cpp
-│   │   └── monte_carlo.cpp
 │   ├── application/
-│   │   ├── pricing_service.cpp
-│   │   └── batch_service.cpp
 │   ├── infrastructure/
-│   │   ├── csv_parser.cpp
-│   │   └── sqlite_repository.cpp
 │   └── main.cpp                        # CLI wiring via CLI11
 │
 ├── tests/                              # GoogleTest unit tests (ctest-discoverable)
@@ -61,11 +59,18 @@ optpricer/
 │   ├── test_monte_carlo.cpp
 │   └── test_csv_parser.cpp
 │
+├── benchmarks/                         # Google Benchmark performance tests
+│   └── benchmark_pricing.cpp
+│
 ├── examples/
-│   └── sample_options.csv              # Sample batch input (3 instruments)
+│   └── sample_options.csv              # Sample batch input
 │
 ├── sql/
-│   └── schema.sql                      # PostgreSQL reference schema (SQLite auto-creates)
+│   └── schema.sql                      # PostgreSQL reference schema
 │
 └── docs/
+    ├── architecture.md                 # Layering, dependency rule, performance notes, roadmap
+    ├── rtm.md                          # Requirements Traceability Matrix
+    ├── runbook.md                      # Operational runbook
+    └── html/                           # Doxygen output (auto-generated in CI)
     └── architecture.md                 # Layering, dependency rule, performance notes, roadmap
