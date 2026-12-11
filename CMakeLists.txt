@@ -22,6 +22,15 @@ FetchContent_Declare(nlohmann_json
   GIT_TAG v3.11.3)
 FetchContent_MakeAvailable(nlohmann_json)
 
+# Google Benchmark
+FetchContent_Declare(
+  benchmark
+  GIT_REPOSITORY https://github.com/google/benchmark.git
+  GIT_TAG v1.8.3
+)
+set(BENCHMARK_ENABLE_TESTING OFF)
+FetchContent_MakeAvailable(benchmark)
+
 find_package(SQLite3 REQUIRED)
 find_package(Threads REQUIRED)
 
@@ -58,4 +67,9 @@ if(OPTPRICER_BUILD_TESTS)
   target_link_libraries(optpricer_tests PRIVATE optpricer_core GTest::gtest_main)
   include(GoogleTest)
   gtest_discover_tests(optpricer_tests)
+
+# Benchmarks
+add_executable(optpricer_bench benchmarks/benchmark_pricing.cpp)
+target_link_libraries(optpricer_bench PRIVATE optpricer_core benchmark::benchmark)
+
 endif()
