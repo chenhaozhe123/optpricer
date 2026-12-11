@@ -1,0 +1,26 @@
+#include "optpricer/domain/black_scholes.hpp"
+#include "optpricer/domain/monte_carlo.hpp"
+#include <gtest/gtest.h>
+
+using namespace optpricer::domain;
+
+TEST(MonteCarlo, ConvergesToBlackScholes) {
+    OptionInput in{"X", OptionType::Call, 100.0, 100.0, 1.0, 0.05, 0.2, 0.0};
+    BlackScholesEngine bs;
+    const double bs_price = bs.price(in).price;
+
+    MonteCarloConfig cfg;
+    cfg.paths = 200'000;
+    cfg.seed = 12345;
+    MonteCarloEngine mc(cfg);
+    EXPECT_NEAR(mc.price(in).price, bs_price, 0.5);
+}
+
+TEST(MonteCarlo, Reproducible) {
+    OptionInput in{"X", OptionType::Put, 100.0, 110.0, 1.0, 0.05, 0.3, 0.0};
+    MonteCarloConfig cfg;
+    cfg.paths = 10'000;
+    cfg.seed = 777;
+    MonteCarloEngine mc(cfg);
+    EXPECT_DOUBLE_EQ(mc.price(in).price, mc.price(in).price);
+}
