@@ -82,7 +82,10 @@ void SqliteRepository::save_result(const domain::OptionInput& input,
         Impl::check(sqlite3_prepare_v2(impl_->db, sql, -1, &impl_->insert_stmt, nullptr),
                     impl_->db);
     }
-    auto& st = *impl_->insert_stmt;
+    
+    // FIX: Use pointer directly instead of dereferencing it
+    sqlite3_stmt* st = impl_->insert_stmt;
+    
     sqlite3_reset(st);
     sqlite3_clear_bindings(st);
     const char* type = (input.type == domain::OptionType::Call) ? "C" : "P";
@@ -99,6 +102,7 @@ void SqliteRepository::save_result(const domain::OptionInput& input,
     sqlite3_bind_double(st, 11, result.greeks.vega);
     sqlite3_bind_double(st, 12, result.greeks.theta);
     sqlite3_bind_double(st, 13, result.greeks.rho);
+    
     const int rc = sqlite3_step(st);
     if (rc != SQLITE_DONE) Impl::check(rc, impl_->db);
 }
