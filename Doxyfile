@@ -1,0 +1,9 @@
+PROJECT_NAME           = "optpricer"
+PROJECT_NUMBER         = "0.1.0"
+OUTPUT_DIRECTORY       = docs/html
+INPUT                  = include src README.md
+RECURSIVE              = YES
+GENERATE_LATEX         = NO
+GENERATE_HTML          = YES
+HTML_OUTPUT            = .
+EXTRACT_ALL            = YES
