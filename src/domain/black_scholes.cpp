@@ -1,0 +1,57 @@
+#include "optpricer/domain/black_scholes.hpp"
+#include <cmath>
+#include <stdexcept>
+
+namespace optpricer::domain {
+
+namespace {
+constexpr double kPi = 3.14159265358979323846;
+
+double norm_cdf(double x) { return 0.5 * std::erfc(-x / std::sqrt(2.0)); }
+double norm_pdf(double x) { return std::exp(-0.5 * x * x) / std::sqrt(2.0 * kPi); }
+
+void validate(const OptionInput& in) {
+    if (!(in.spot > 0.0) || !(in.strike > 0.0)) {
+        throw std::invalid_argument("spot and strike must be positive");
+    }
+    if (!(in.time_to_maturity > 0.0)) {
+        throw std::invalid_argument("time_to_maturity must be positive");
+    }
+    if (!(in.volatility > 0.0)) {
+        throw std::invalid_argument("volatility must be positive");
+    }
+}
+}  // namespace
+
+PricingResult BlackScholesEngine::price(const OptionInput& in) const {
+    validate(in);
+    const double S = in.spot, K = in.strike, T = in.time_to_maturity;
+    const double r = in.risk_free_rate, sigma = in.volatility;
+    const double sqrtT = std::sqrt(T);
+    const double d1 = (std::log(S / K) + (r + 0.5 * sigma * sigma) * T) / (sigma * sqrtT);
+    const double d2 = d1 - sigma * sqrtT;
+    const double df = std::exp(-r * T);
+
+    PricingResult res;
+    res.instrument = in.instrument;
+
+    if (in.type == OptionType::Call) {
+        res.price = S * norm_cdf(d1) - K * df * norm_cdf(d2);
+        res.greeks.delta = norm_cdf(d1);
+        res.greeks.rho = K * T * df * norm_cdf(d2);
+        res.greeks.theta = -(S * norm_pdf(d1) * sigma) / (2.0 * sqrtT)
+                           - r * K * df * norm_cdf(d2);
+    } else {
+        res.price = K * df * norm_cdf(-d2) - S * norm_cdf(-d1);
+        res.greeks.delta = norm_cdf(d1) - 1.0;
+        res.greeks.rho = -K * T * df * norm_cdf(-d2);
+        res.greeks.theta = -(S * norm_pdf(d1) * sigma) / (2.0 * sqrtT)
+                           + r * K * df * norm_cdf(-d2);
+    }
+
+    res.greeks.gamma = norm_pdf(d1) / (S * sigma * sqrtT);
+    res.greeks.vega = S * norm_pdf(d1) * sqrtT;
+    return res;
+}
+
+}  // namespace optpricer::domain
