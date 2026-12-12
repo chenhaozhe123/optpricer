@@ -8,8 +8,9 @@ namespace optpricer::infrastructure {
 
 namespace {
 
-std::vector<std::string_view> split(std::string_view line, char delim) {
-    std::vector<std::string_view> out;
+// Split line into pre-allocated view vector to avoid per-row heap allocations.
+void split_into(std::string_view line, char delim, std::vector<std::string_view>& out) {
+    out.clear();
     std::size_t start = 0;
     while (true) {
         const std::size_t end = line.find(delim, start);
@@ -17,7 +18,6 @@ std::vector<std::string_view> split(std::string_view line, char delim) {
         out.push_back(line.substr(start, end - start));
         start = end + 1;
     }
-    return out;
 }
 
 std::optional<double> to_double(std::string_view s) {
@@ -36,10 +36,12 @@ CsvParseResult CsvParser::parse(std::istream& input) const {
     if (!std::getline(input, line)) return result;  // skip header
     ++line_number;
 
+    std::vector<std::string_view> f;
+    f.reserve(8);
     while (std::getline(input, line)) {
         ++line_number;
         if (line.empty()) continue;
-        const auto f = split(line, ',');
+        split_into(line, ',', f);
         if (f.size() < 8) {
             result.errors.push_back({line_number, "expected 8 fields"});
             continue;

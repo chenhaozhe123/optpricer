@@ -38,6 +38,7 @@ add_library(optpricer_core
   src/domain/black_scholes.cpp
   src/domain/implied_vol.cpp
   src/domain/monte_carlo.cpp
+  src/domain/thread_pool.cpp
   src/application/pricing_service.cpp
   src/application/batch_service.cpp
   src/infrastructure/csv_parser.cpp

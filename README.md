@@ -9,7 +9,7 @@ All third-party libraries (CLI11, GoogleTest, Google Benchmark, nlohmann/json) a
 automatically through CMake `FetchContent`, so **no manual installation is required**
 beyond the system `libsqlite3-dev` package.
 
-📖 **[View Full API Documentation](https://<chenhaozhe123>.github.io/optpricer/)** *(Generated via Doxygen and GitHub Pages)*
+📖 **[View Full API Documentation](https://chenhaozhe123.github.io/optpricer/)** *(Generated via Doxygen and GitHub Pages)*
 
 ---
 
@@ -73,4 +73,17 @@ optpricer/
     ├── rtm.md                          # Requirements Traceability Matrix
     ├── runbook.md                      # Operational runbook
     └── html/                           # Doxygen output (auto-generated in CI)
-    └── architecture.md                 # Layering, dependency rule, performance notes, roadmap
+```
+
+---
+
+## Performance & Documentation
+
+- **Domain Hot-Path**: `BlackScholesEngine` caches normal CDF/PDF evaluations to minimize transcendental calls; `MonteCarloEngine` uses antithetic variates and a reusable `ThreadPool` with thread-local `std::mt19937_64` generators to avoid per-call thread creation overhead.
+- **Zero-Allocation Parsing**: `CsvParser` parses numbers with `std::from_chars` over `std::string_view` and reuses field buffers across rows.
+- **SQLite Persistence**: `SqliteRepository` enables `WAL` mode, `synchronous=NORMAL`, prepared statement reuse (`sqlite3_reset`), and single-transaction batching.
+
+See:
+- [Architecture](docs/architecture.md) — layering, performance design decisions, and roadmap
+- [Requirements Traceability Matrix](docs/rtm.md) — functional & non-functional requirements mapped to code and tests
+- [Operational Runbook](docs/runbook.md) — build, CLI usage, benchmarking, and troubleshooting

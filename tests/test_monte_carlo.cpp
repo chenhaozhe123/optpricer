@@ -24,3 +24,15 @@ TEST(MonteCarlo, Reproducible) {
     MonteCarloEngine mc(cfg);
     EXPECT_DOUBLE_EQ(mc.price(in).price, mc.price(in).price);
 }
+
+TEST(MonteCarlo, MultiThreadedReproducible) {
+    OptionInput in{"X", OptionType::Call, 100.0, 100.0, 1.0, 0.05, 0.2, 0.0};
+    MonteCarloConfig cfg;
+    cfg.paths = 50'000;
+    cfg.threads = 4;
+    cfg.seed = 999;
+    MonteCarloEngine mc(cfg);
+    const double p1 = mc.price(in).price;
+    const double p2 = mc.price(in).price;
+    EXPECT_DOUBLE_EQ(p1, p2);
+}

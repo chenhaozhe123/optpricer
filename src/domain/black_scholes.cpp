@@ -32,25 +32,32 @@ PricingResult BlackScholesEngine::price(const OptionInput& in) const {
     const double d2 = d1 - sigma * sqrtT;
     const double df = std::exp(-r * T);
 
+    // Cache normal CDF/PDF evaluations to avoid redundant transcendental calls.
+    const double cdf_d1 = norm_cdf(d1);
+    const double cdf_d2 = norm_cdf(d2);
+    const double pdf_d1 = norm_pdf(d1);
+    const double k_df = K * df;
+    const double time_decay = -(S * pdf_d1 * sigma) / (2.0 * sqrtT);
+
     PricingResult res;
     res.instrument = in.instrument;
 
     if (in.type == OptionType::Call) {
-        res.price = S * norm_cdf(d1) - K * df * norm_cdf(d2);
-        res.greeks.delta = norm_cdf(d1);
-        res.greeks.rho = K * T * df * norm_cdf(d2);
-        res.greeks.theta = -(S * norm_pdf(d1) * sigma) / (2.0 * sqrtT)
-                           - r * K * df * norm_cdf(d2);
+        res.price = S * cdf_d1 - k_df * cdf_d2;
+        res.greeks.delta = cdf_d1;
+        res.greeks.rho = k_df * T * cdf_d2;
+        res.greeks.theta = time_decay - r * k_df * cdf_d2;
     } else {
-        res.price = K * df * norm_cdf(-d2) - S * norm_cdf(-d1);
-        res.greeks.delta = norm_cdf(d1) - 1.0;
-        res.greeks.rho = -K * T * df * norm_cdf(-d2);
-        res.greeks.theta = -(S * norm_pdf(d1) * sigma) / (2.0 * sqrtT)
-                           + r * K * df * norm_cdf(-d2);
+        const double cdf_neg_d1 = 1.0 - cdf_d1;
+        const double cdf_neg_d2 = 1.0 - cdf_d2;
+        res.price = k_df * cdf_neg_d2 - S * cdf_neg_d1;
+        res.greeks.delta = cdf_d1 - 1.0;
+        res.greeks.rho = -k_df * T * cdf_neg_d2;
+        res.greeks.theta = time_decay + r * k_df * cdf_neg_d2;
     }
 
-    res.greeks.gamma = norm_pdf(d1) / (S * sigma * sqrtT);
-    res.greeks.vega = S * norm_pdf(d1) * sqrtT;
+    res.greeks.gamma = pdf_d1 / (S * sigma * sqrtT);
+    res.greeks.vega = S * pdf_d1 * sqrtT;
     return res;
 }
 

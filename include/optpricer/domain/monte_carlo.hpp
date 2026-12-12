@@ -1,6 +1,8 @@
 #pragma once
 #include "optpricer/domain/i_pricing_engine.hpp"
+#include "optpricer/domain/thread_pool.hpp"
 #include <cstddef>
+#include <memory>
 
 namespace optpricer::domain {
 
@@ -19,6 +21,8 @@ public:
 
 private:
     MonteCarloConfig config_;
+    // Reusable worker pool to avoid OS thread creation overhead across pricing calls.
+    std::shared_ptr<ThreadPool> pool_;
 };
 
 }  // namespace optpricer::domain
