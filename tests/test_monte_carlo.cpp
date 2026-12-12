@@ -48,3 +48,49 @@ TEST(MonteCarlo, ReportsPositiveStdError) {
     EXPECT_GT(res.std_error, 0.0);
     EXPECT_LT(res.std_error, 0.2);
 }
+
+TEST(MonteCarlo, AsianCallCheaperThanVanillaCall) {
+    OptionInput vanilla{"VAN", OptionType::Call, 100.0, 100.0, 1.0, 0.05, 0.2, 0.0,
+                        ExerciseStyle::European, PayoffStyle::Vanilla, 0.0};
+    OptionInput asian = vanilla;
+    asian.instrument = "ASN";
+    asian.payoff = PayoffStyle::Asian;
+
+    MonteCarloConfig cfg;
+    cfg.paths = 40'000;
+    cfg.steps = 64;
+    cfg.threads = 2;
+    cfg.seed = 101;
+    MonteCarloEngine mc(cfg);
+
+    const double v_price = mc.price(vanilla).price;
+    const double a_price = mc.price(asian).price;
+    EXPECT_GT(a_price, 0.0);
+    EXPECT_LT(a_price, v_price);
+}
+
+TEST(MonteCarlo, BarrierInOutParity) {
+    OptionInput vanilla{"VAN", OptionType::Call, 100.0, 100.0, 1.0, 0.05, 0.25, 0.0,
+                        ExerciseStyle::European, PayoffStyle::Vanilla, 0.0};
+    OptionInput down_out = vanilla;
+    down_out.payoff = PayoffStyle::DownAndOut;
+    down_out.barrier = 85.0;
+
+    OptionInput down_in = vanilla;
+    down_in.payoff = PayoffStyle::DownAndIn;
+    down_in.barrier = 85.0;
+
+    MonteCarloConfig cfg;
+    cfg.paths = 20'000;
+    cfg.steps = 50;
+    cfg.threads = 2;
+    cfg.seed = 202;
+    MonteCarloEngine mc(cfg);
+
+    const double v = mc.price(vanilla).price;
+    const double d_out = mc.price(down_out).price;
+    const double d_in = mc.price(down_in).price;
+    EXPECT_GT(d_out, 0.0);
+    EXPECT_GT(d_in, 0.0);
+    EXPECT_NEAR(d_out + d_in, v, 1e-9);
+}

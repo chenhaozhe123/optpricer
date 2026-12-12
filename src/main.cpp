@@ -1,5 +1,6 @@
 #include "optpricer/application/batch_service.hpp"
 #include "optpricer/application/pricing_service.hpp"
+#include "optpricer/domain/binomial_tree.hpp"
 #include "optpricer/domain/black_scholes.hpp"
 #include "optpricer/domain/implied_vol.hpp"
 #include "optpricer/domain/monte_carlo.hpp"
@@ -23,9 +24,17 @@ int main(int argc, char** argv) {
     auto* price_cmd = app.add_subcommand("price", "Price a single option");
     std::string instrument = "DEFAULT";
     std::string type_str = "C";
+    std::string price_engine = "bs";
+    std::string style_str = "european";
+    std::size_t tree_steps = 200;
     double spot = 100.0, strike = 100.0, ttm = 1.0, rate = 0.05, vol = 0.2;
     price_cmd->add_option("--instrument", instrument);
     price_cmd->add_option("--type", type_str)->check(CLI::IsMember({"C", "P", "Call", "Put"}));
+    price_cmd->add_option("--engine", price_engine, "Pricing engine: bs or binomial")
+        ->check(CLI::IsMember({"bs", "binomial"}));
+    price_cmd->add_option("--style", style_str, "Exercise style: european or american")
+        ->check(CLI::IsMember({"european", "american"}));
+    price_cmd->add_option("--steps", tree_steps, "Binomial tree steps");
     price_cmd->add_option("--spot", spot)->required();
     price_cmd->add_option("--strike", strike)->required();
     price_cmd->add_option("--ttm", ttm)->required();
@@ -33,16 +42,20 @@ int main(int argc, char** argv) {
     price_cmd->add_option("--vol", vol)->required();
 
     // batch
-    auto* batch_cmd = app.add_subcommand("batch", "Batch price from CSV");
+    auto* batch_cmd = app.add_subcommand("batch", "Batch price or compute IV from CSV");
     std::string csv_path;
+    std::string batch_mode = "price";
     std::string batch_engine = "bs";
     std::size_t paths = 100'000, threads = 0;
     bool persist = false;
     batch_cmd->add_option("--csv", csv_path)->required();
-    batch_cmd->add_option("--engine", batch_engine, "Pricing engine: bs or mc")
-        ->check(CLI::IsMember({"bs", "mc"}));
+    batch_cmd->add_option("--mode", batch_mode, "Batch mode: price or iv")
+        ->check(CLI::IsMember({"price", "iv"}));
+    batch_cmd->add_option("--engine", batch_engine, "Pricing engine: bs, mc, or binomial")
+        ->check(CLI::IsMember({"bs", "mc", "binomial"}));
+    batch_cmd->add_option("--steps", tree_steps, "Steps for binomial or multi-step MC");
     batch_cmd->add_option("--paths", paths, "Monte Carlo paths (when --engine mc)");
-    batch_cmd->add_option("--threads", threads, "Monte Carlo threads (when --engine mc)");
+    batch_cmd->add_option("--threads", threads, "Worker threads (MC or parallel IV batch)");
     batch_cmd->add_flag("--persist", persist, "Persist results to SQLite");
 
     // iv
@@ -56,7 +69,10 @@ int main(int argc, char** argv) {
     iv_cmd->add_option("--market-price", market_price)->required();
 
     // mc
-    auto* mc_cmd = app.add_subcommand("mc", "Monte Carlo pricing");
+    auto* mc_cmd = app.add_subcommand("mc", "Monte Carlo pricing (vanilla, Asian, or barrier)");
+    std::string payoff_str = "vanilla";
+    double barrier = 0.0;
+    std::size_t mc_steps = 1;
     mc_cmd->add_option("--instrument", instrument);
     mc_cmd->add_option("--spot", spot)->required();
     mc_cmd->add_option("--strike", strike)->required();
@@ -64,6 +80,11 @@ int main(int argc, char** argv) {
     mc_cmd->add_option("--rate", rate)->required();
     mc_cmd->add_option("--vol", vol)->required();
     mc_cmd->add_option("--type", type_str)->check(CLI::IsMember({"C", "P"}));
+    mc_cmd->add_option("--payoff", payoff_str,
+                       "Payoff: vanilla, asian, up-out, down-out, up-in, down-in")
+        ->check(CLI::IsMember({"vanilla", "asian", "up-out", "down-out", "up-in", "down-in"}));
+    mc_cmd->add_option("--barrier", barrier, "Barrier level for barrier payoffs");
+    mc_cmd->add_option("--steps", mc_steps, "Time steps per path (default 1 for vanilla)");
     mc_cmd->add_option("--paths", paths);
     mc_cmd->add_option("--threads", threads);
 
@@ -79,12 +100,32 @@ int main(int argc, char** argv) {
             return (s == "P" || s == "Put") ? optpricer::domain::OptionType::Put
                                             : optpricer::domain::OptionType::Call;
         };
+        auto to_style = [&](const std::string& s) {
+            return (s == "american") ? optpricer::domain::ExerciseStyle::American
+                                     : optpricer::domain::ExerciseStyle::European;
+        };
+        auto to_payoff = [&](const std::string& s) {
+            using optpricer::domain::PayoffStyle;
+            if (s == "asian") return PayoffStyle::Asian;
+            if (s == "up-out") return PayoffStyle::UpAndOut;
+            if (s == "down-out") return PayoffStyle::DownAndOut;
+            if (s == "up-in") return PayoffStyle::UpAndIn;
+            if (s == "down-in") return PayoffStyle::DownAndIn;
+            return PayoffStyle::Vanilla;
+        };
 
         if (*price_cmd) {
-            auto engine = std::make_shared<optpricer::domain::BlackScholesEngine>();
+            std::shared_ptr<optpricer::domain::IPricingEngine> engine;
+            if (price_engine == "binomial") {
+                engine = std::make_shared<optpricer::domain::BinomialTreeEngine>(
+                    optpricer::domain::BinomialConfig{tree_steps});
+            } else {
+                engine = std::make_shared<optpricer::domain::BlackScholesEngine>();
+            }
             optpricer::application::PricingService svc(engine);
             optpricer::domain::OptionInput in{instrument, to_type(type_str),
-                                             spot, strike, ttm, rate, vol, 0.0};
+                                             spot, strike, ttm, rate, vol, 0.0,
+                                             to_style(style_str)};
             auto r = svc.price(in);
             if (json_output) {
                 nlohmann::json j{
@@ -106,8 +147,12 @@ int main(int argc, char** argv) {
             if (batch_engine == "mc") {
                 optpricer::domain::MonteCarloConfig cfg;
                 cfg.paths = paths;
+                cfg.steps = mc_steps;
                 cfg.threads = threads;
                 engine = std::make_shared<optpricer::domain::MonteCarloEngine>(cfg);
+            } else if (batch_engine == "binomial") {
+                engine = std::make_shared<optpricer::domain::BinomialTreeEngine>(
+                    optpricer::domain::BinomialConfig{tree_steps});
             } else {
                 engine = std::make_shared<optpricer::domain::BlackScholesEngine>();
             }
@@ -118,7 +163,10 @@ int main(int argc, char** argv) {
                 repo->init_schema();
             }
             optpricer::application::BatchService batch(svc, repo);
-            auto stats = batch.process_csv(csv_path, persist);
+            const auto mode = (batch_mode == "iv")
+                                  ? optpricer::application::BatchMode::ImpliedVol
+                                  : optpricer::application::BatchMode::Price;
+            auto stats = batch.process_csv(csv_path, persist, mode, threads);
             std::cerr << "processed=" << stats.processed
                       << " errors=" << stats.errors << '\n';
         } else if (*iv_cmd) {
@@ -139,11 +187,14 @@ int main(int argc, char** argv) {
         } else if (*mc_cmd) {
             optpricer::domain::MonteCarloConfig cfg;
             cfg.paths = paths;
+            cfg.steps = mc_steps;
             cfg.threads = threads;
             auto engine = std::make_shared<optpricer::domain::MonteCarloEngine>(cfg);
             optpricer::application::PricingService svc(engine);
             optpricer::domain::OptionInput in{instrument, to_type(type_str),
-                                             spot, strike, ttm, rate, vol, 0.0};
+                                             spot, strike, ttm, rate, vol, 0.0,
+                                             optpricer::domain::ExerciseStyle::European,
+                                             to_payoff(payoff_str), barrier};
             auto r = svc.price(in);
             if (json_output) {
                 nlohmann::json j{

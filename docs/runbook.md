@@ -61,6 +61,10 @@ Global options:
 ```bash
 ./build/optpricer price --instrument AAPL --type C --spot 100 --strike 100 --ttm 1.0 --rate 0.05 --vol 0.2
 ```
+American Put via CRR Binomial Tree:
+```bash
+./build/optpricer price --engine binomial --style american --steps 300 --type P --spot 90 --strike 100 --ttm 1.0 --rate 0.08 --vol 0.2
+```
 
 ### 3.2 Batch CSV Pricing (`batch`)
 `stdout` receives one JSONL record per priced option; `stderr` receives per-line CSV errors and final summary (`processed=... errors=...`).
@@ -75,6 +79,10 @@ Using Monte Carlo engine for batch pricing:
 ```bash
 ./build/optpricer batch --csv examples/sample_options.csv --engine mc --paths 100000 --threads 4
 ```
+Parallel batch implied volatility calculation:
+```bash
+./build/optpricer batch --csv examples/sample_options.csv --mode iv --threads 4
+```
 
 ### 3.3 Implied Volatility (`iv`)
 ```bash
@@ -85,6 +93,11 @@ Using Monte Carlo engine for batch pricing:
 `--threads 0` automatically uses `std::thread::hardware_concurrency()`.
 ```bash
 ./build/optpricer mc --type C --spot 100 --strike 100 --ttm 1.0 --rate 0.05 --vol 0.2 --paths 200000 --threads 4
+```
+Multi-step Asian & Barrier options:
+```bash
+./build/optpricer mc --payoff asian --steps 64 --type C --spot 100 --strike 100 --ttm 1.0 --rate 0.05 --vol 0.2 --paths 100000
+./build/optpricer mc --payoff down-out --barrier 85 --steps 50 --type C --spot 100 --strike 100 --ttm 1.0 --rate 0.05 --vol 0.25 --paths 100000
 ```
 
 ### 3.5 Query Persisted Results (`query`)

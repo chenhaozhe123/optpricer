@@ -37,6 +37,7 @@ find_package(SQLite3 REQUIRED)
 find_package(Threads REQUIRED)
 
 add_library(optpricer_core
+  src/domain/binomial_tree.cpp
   src/domain/black_scholes.cpp
   src/domain/implied_vol.cpp
   src/domain/monte_carlo.cpp
@@ -69,6 +70,7 @@ if(OPTPRICER_BUILD_TESTS)
   FetchContent_MakeAvailable(googletest)
 
   add_executable(optpricer_tests
+    tests/test_binomial_tree.cpp
     tests/test_black_scholes.cpp
     tests/test_implied_vol.cpp
     tests/test_monte_carlo.cpp

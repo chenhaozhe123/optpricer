@@ -8,6 +8,7 @@ namespace optpricer::domain {
 
 struct MonteCarloConfig {
     std::size_t paths{100'000};
+    std::size_t steps{1};    // >1 required for Asian and Barrier path-dependent payoffs
     std::size_t threads{0};  // 0 = hardware_concurrency
     unsigned int seed{42};
     bool antithetic{true};
