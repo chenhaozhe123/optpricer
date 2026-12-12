@@ -38,8 +38,10 @@ optpricer/
 │       │   ├── pricing_result.hpp
 │       │   ├── i_pricing_engine.hpp
 │       │   ├── black_scholes.hpp
+│       │   ├── binomial_tree.hpp
 │       │   ├── implied_vol.hpp
-│       │   └── monte_carlo.hpp
+│       │   ├── monte_carlo.hpp
+│       │   └── thread_pool.hpp
 │       ├── application/                # Orchestration services
 │       │   ├── pricing_service.hpp
 │       │   └── batch_service.hpp
@@ -54,10 +56,13 @@ optpricer/
 │   └── main.cpp                        # CLI wiring via CLI11
 │
 ├── tests/                              # GoogleTest unit tests (ctest-discoverable)
+│   ├── test_binomial_tree.cpp
 │   ├── test_black_scholes.cpp
 │   ├── test_implied_vol.cpp
 │   ├── test_monte_carlo.cpp
-│   └── test_csv_parser.cpp
+│   ├── test_csv_parser.cpp
+│   ├── test_sqlite_repository.cpp
+│   └── test_batch_service.cpp
 │
 ├── benchmarks/                         # Google Benchmark performance tests
 │   └── benchmark_pricing.cpp
@@ -77,11 +82,21 @@ optpricer/
 
 ---
 
+## Features
+
+- **Analytical Black-Scholes (`price`)**: European Call/Put prices and all five Greeks ($\Delta, \Gamma, \nu, \Theta, \rho$) with continuous dividend yield (`--dividend`).
+- **CRR Binomial Tree (`price --engine binomial`)**: European and American exercise styles (`--style american`) with tree-derived $\Delta, \Gamma, \Theta$.
+- **Monte Carlo Engine (`mc`)**: Vanilla, Arithmetic Asian, and Barrier (`up-out`, `down-out`, `up-in`, `down-in`) payoffs, antithetic variates, standard error, and CRN finite-difference Greeks (`--greeks`).
+- **Implied Volatility (`iv` & `batch --mode iv`)**: Hybrid Newton-Raphson + Bisection solver with no-arbitrage bounds check and parallel `ThreadPool` batch solving.
+- **SQLite Persistence (`--persist` & `query`)**: WAL mode, prepared statement reuse, and single-transaction batch commits.
+
+---
+
 ## Performance & Documentation
 
-- **Domain Hot-Path**: `BlackScholesEngine` caches normal CDF/PDF evaluations to minimize transcendental calls; `MonteCarloEngine` uses antithetic variates and a reusable `ThreadPool` with thread-local `std::mt19937_64` generators to avoid per-call thread creation overhead.
-- **Zero-Allocation Parsing**: `CsvParser` parses numbers with `std::from_chars` over `std::string_view` and reuses field buffers across rows.
-- **SQLite Persistence**: `SqliteRepository` enables `WAL` mode, `synchronous=NORMAL`, prepared statement reuse (`sqlite3_reset`), and single-transaction batching.
+- **Domain Hot-Path**: `BlackScholesEngine` caches normal CDF/PDF evaluations to minimize transcendental calls; `MonteCarloEngine` uses antithetic variates, a reusable `ThreadPool`, and stack-local `Xoshiro256Plus` PRNGs in 64-path SIMD-friendly batches to eliminate per-call thread creation overhead.
+- **Zero-Allocation Streaming & Serialization**: `CsvParser` streams rows with `std::from_chars` over `std::string_view` and reuses field buffers; `BatchService` formats JSONL directly into a reusable `std::string` buffer via `std::to_chars` without per-row JSON DOM allocations.
+- **SQLite Persistence**: `SqliteRepository` enables `WAL` mode, `synchronous=NORMAL`, composite indexing `(instrument, created_at DESC, id DESC)`, prepared statement reuse (`sqlite3_reset`), and single-transaction batching.
 
 See:
 - [Architecture](docs/architecture.md) — layering, performance design decisions, and roadmap
