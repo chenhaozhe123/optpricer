@@ -72,7 +72,7 @@ $(function() {
   <div class="headertitle"><div class="title">optpricer — C++ Option Pricing &amp; Monte Carlo Engine</div></div>
 </div><!--header-->
 <div class="contents">
-<div class="textblock"><p><a class="anchor" id="autotoc_md0"></a> A high-performance option pricing and Monte Carlo simulation engine built with C++20. The project follows Clean Architecture: the domain layer is pure C++ with no external dependencies, the CLI writes JSONL to stdout and diagnostics to stderr, and persistence uses SQLite with WAL mode, prepared statements, and an explicit enclosing transaction.</p>
+<div class="textblock"><p><a class="anchor" id="autotoc_md0"></a> A high-performance option pricing and Monte Carlo simulation engine built with C++20. The project follows Clean Architecture: the domain layer is pure C++ with no external dependencies, the CLI writes JSONL to stdout (<code>batch</code> by default, or via <code>--json</code> on all subcommands) and diagnostics to stderr, and persistence uses SQLite with WAL mode, prepared statements, and an explicit enclosing transaction.</p>
 <p>All third-party libraries (CLI11, GoogleTest, Google Benchmark, nlohmann/json) are pulled automatically through CMake <code>FetchContent</code>, so <b>no manual installation is required</b> beyond the system <code>libsqlite3-dev</code> package.</p>
 <p>📖 <b><a href="https://chenhaozhe123.github.io/optpricer/">View Full API Documentation</a></b> *(Generated via Doxygen and GitHub Pages)*</p>
 <hr  />
