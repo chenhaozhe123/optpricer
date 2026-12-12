@@ -100,8 +100,10 @@ Directory Structure</h1>
 <div class="line">│       │   ├── pricing_result.hpp</div>
 <div class="line">│       │   ├── i_pricing_engine.hpp</div>
 <div class="line">│       │   ├── black_scholes.hpp</div>
+<div class="line">│       │   ├── binomial_tree.hpp</div>
 <div class="line">│       │   ├── implied_vol.hpp</div>
-<div class="line">│       │   └── monte_carlo.hpp</div>
+<div class="line">│       │   ├── monte_carlo.hpp</div>
+<div class="line">│       │   └── thread_pool.hpp</div>
 <div class="line">│       ├── application/                # Orchestration services</div>
 <div class="line">│       │   ├── pricing_service.hpp</div>
 <div class="line">│       │   └── batch_service.hpp</div>
@@ -116,10 +118,13 @@ Directory Structure</h1>
 <div class="line">│   └── main.cpp                        # CLI wiring via CLI11</div>
 <div class="line">│</div>
 <div class="line">├── tests/                              # GoogleTest unit tests (ctest-discoverable)</div>
+<div class="line">│   ├── test_binomial_tree.cpp</div>
 <div class="line">│   ├── test_black_scholes.cpp</div>
 <div class="line">│   ├── test_implied_vol.cpp</div>
 <div class="line">│   ├── test_monte_carlo.cpp</div>
-<div class="line">│   └── test_csv_parser.cpp</div>
+<div class="line">│   ├── test_csv_parser.cpp</div>
+<div class="line">│   ├── test_sqlite_repository.cpp</div>
+<div class="line">│   └── test_batch_service.cpp</div>
 <div class="line">│</div>
 <div class="line">├── benchmarks/                         # Google Benchmark performance tests</div>
 <div class="line">│   └── benchmark_pricing.cpp</div>
@@ -137,11 +142,21 @@ Directory Structure</h1>
 <div class="line">    └── html/                           # Doxygen output (auto-generated in CI)</div>
 </div><!-- fragment --><hr  />
 <h1><a class="anchor" id="autotoc_md4"></a>
+Features</h1>
+<ul>
+<li>**Analytical Black-Scholes (<code>price</code>)**: European Call/Put prices and all five Greeks ($\Delta, \Gamma, \nu, \Theta, \rho$) with continuous dividend yield (<code>--dividend</code>).</li>
+<li>**CRR Binomial Tree (<code>price --engine binomial</code>)**: European and American exercise styles (<code>--style american</code>) with tree-derived $\Delta, \Gamma, \Theta$.</li>
+<li>**Monte Carlo Engine (<code>mc</code>)**: Vanilla, Arithmetic Asian, and Barrier (<code>up-out</code>, <code>down-out</code>, <code>up-in</code>, <code>down-in</code>) payoffs, antithetic variates, standard error, and CRN finite-difference Greeks (<code>--greeks</code>).</li>
+<li>**Implied Volatility (<code>iv</code> &amp; <code>batch --mode iv</code>)**: Hybrid Newton-Raphson + Bisection solver with no-arbitrage bounds check and parallel <code>ThreadPool</code> batch solving.</li>
+<li>**SQLite Persistence (<code>--persist</code> &amp; <code>query</code>)**: WAL mode, prepared statement reuse, and single-transaction batch commits.</li>
+</ul>
+<hr  />
+<h1><a class="anchor" id="autotoc_md6"></a>
 Performance &amp; Documentation</h1>
 <ul>
-<li><b>Domain Hot-Path</b>: <code>BlackScholesEngine</code> caches normal CDF/PDF evaluations to minimize transcendental calls; <code>MonteCarloEngine</code> uses antithetic variates and a reusable <code>ThreadPool</code> with thread-local <code>std::mt19937_64</code> generators to avoid per-call thread creation overhead.</li>
-<li><b>Zero-Allocation Parsing</b>: <code>CsvParser</code> parses numbers with <code>std::from_chars</code> over <code>std::string_view</code> and reuses field buffers across rows.</li>
-<li><b>SQLite Persistence</b>: <code>SqliteRepository</code> enables <code>WAL</code> mode, <code>synchronous=NORMAL</code>, prepared statement reuse (<code>sqlite3_reset</code>), and single-transaction batching.</li>
+<li><b>Domain Hot-Path</b>: <code>BlackScholesEngine</code> caches normal CDF/PDF evaluations to minimize transcendental calls; <code>MonteCarloEngine</code> uses antithetic variates, a reusable <code>ThreadPool</code>, and stack-local <code>Xoshiro256Plus</code> PRNGs in 64-path SIMD-friendly batches to eliminate per-call thread creation overhead.</li>
+<li><b>Zero-Allocation Streaming &amp; Serialization</b>: <code>CsvParser</code> streams rows with <code>std::from_chars</code> over <code>std::string_view</code> and reuses field buffers; <code>BatchService</code> formats JSONL directly into a reusable <code>std::string</code> buffer via <code>std::to_chars</code> without per-row JSON DOM allocations.</li>
+<li><b>SQLite Persistence</b>: <code>SqliteRepository</code> enables <code>WAL</code> mode, <code>synchronous=NORMAL</code>, composite indexing <code>(instrument, created_at DESC, id DESC)</code>, prepared statement reuse (<code>sqlite3_reset</code>), and single-transaction batching.</li>
 </ul>
 <p>See:</p><ul>
 <li>Architecture — layering, performance design decisions, and roadmap</li>
