@@ -46,7 +46,8 @@ ImpliedVolResult implied_volatility_newton(const OptionInput& input,
         priced.volatility = sigma;
         const PricingResult r = engine.price(priced);
         const double diff = r.price - input.market_price;
-        if (std::abs(diff) < tolerance) {
+        const double vega = r.greeks.vega;
+        if (std::abs(diff) < tolerance && (vega >= 1.0 || (high - low) < tolerance)) {
             return {sigma, i + 1, true};
         }
 
@@ -57,7 +58,6 @@ ImpliedVolResult implied_volatility_newton(const OptionInput& input,
             high = sigma;
         }
 
-        const double vega = r.greeks.vega;
         double next_sigma = sigma;
         if (vega > 1e-12) {
             next_sigma = sigma - diff / vega;
