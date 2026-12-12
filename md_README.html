@@ -74,11 +74,80 @@ $(function() {
 <div class="contents">
 <div class="textblock"><p><a class="anchor" id="autotoc_md0"></a> A high-performance option pricing and Monte Carlo simulation engine built with C++20. The project follows Clean Architecture: the domain layer is pure C++ with no external dependencies, the CLI writes JSONL to stdout and diagnostics to stderr, and persistence uses SQLite with WAL mode, prepared statements, and an explicit enclosing transaction.</p>
 <p>All third-party libraries (CLI11, GoogleTest, Google Benchmark, nlohmann/json) are pulled automatically through CMake <code>FetchContent</code>, so <b>no manual installation is required</b> beyond the system <code>libsqlite3-dev</code> package.</p>
-<p>📖 <b><a href="https://&lt;chenhaozhe123&gt;.github.io/optpricer/">View Full API Documentation</a></b> *(Generated via Doxygen and GitHub Pages)*</p>
+<p>📖 <b><a href="https://chenhaozhe123.github.io/optpricer/">View Full API Documentation</a></b> *(Generated via Doxygen and GitHub Pages)*</p>
 <hr  />
 <h1><a class="anchor" id="autotoc_md2"></a>
 Directory Structure</h1>
-<p>```text optpricer/ ├── CMakeLists.txt # Root build script (FetchContent for CLI11 / GTest / Benchmark / json) ├── Dockerfile # Multi-stage build (build -&gt; runtime) ├── Doxyfile # Doxygen configuration for API documentation ├── <a class="el" href="README_8md.html">README.md</a> # This file ├── AGENTS.md # Instructions for AI coding agents ├── CLAUDE.md # Claude Code specific instruction (imports AGENTS.md) ├── .clang-format # Code formatting rules ├── .clang-tidy # Static analysis configuration ├── .gitignore # Ignore build artifacts and local DB files │ ├── .github/ │ └── workflows/ │ └── ci.yml # CI: build -&gt; test -&gt; benchmark -&gt; docker build -&gt; deploy docs │ ├── include/ │ └── optpricer/ # Public headers (dependency-inversion boundaries) │ ├── domain/ # Pure domain layer (no I/O, no SQL, no CLI) │ │ ├── <a class="el" href="option__input_8hpp.html">option_input.hpp</a> │ │ ├── <a class="el" href="pricing__result_8hpp.html">pricing_result.hpp</a> │ │ ├── <a class="el" href="i__pricing__engine_8hpp.html">i_pricing_engine.hpp</a> │ │ ├── <a class="el" href="black__scholes_8hpp.html">black_scholes.hpp</a> │ │ ├── <a class="el" href="implied__vol_8hpp.html">implied_vol.hpp</a> │ │ └── <a class="el" href="monte__carlo_8hpp.html">monte_carlo.hpp</a> │ ├── application/ # Orchestration services │ │ ├── <a class="el" href="pricing__service_8hpp.html">pricing_service.hpp</a> │ │ └── <a class="el" href="batch__service_8hpp.html">batch_service.hpp</a> │ └── infrastructure/ # Concrete adapters (CSV, SQLite) │ ├── <a class="el" href="csv__parser_8hpp.html">csv_parser.hpp</a> │ └── <a class="el" href="sqlite__repository_8hpp.html">sqlite_repository.hpp</a> │ ├── src/ # Implementations │ ├── domain/ │ ├── application/ │ ├── infrastructure/ │ └── <a class="el" href="main_8cpp.html">main.cpp</a> # CLI wiring via CLI11 │ ├── tests/ # GoogleTest unit tests (ctest-discoverable) │ ├── test_black_scholes.cpp │ ├── test_implied_vol.cpp │ ├── test_monte_carlo.cpp │ └── test_csv_parser.cpp │ ├── benchmarks/ # Google Benchmark performance tests │ └── benchmark_pricing.cpp │ ├── examples/ │ └── sample_options.csv # Sample batch input │ ├── sql/ │ └── schema.sql # PostgreSQL reference schema │ └── docs/ ├── architecture.md # Layering, dependency rule, performance notes, roadmap ├── rtm.md # Requirements Traceability Matrix ├── runbook.md # Operational runbook └── html/ # Doxygen output (auto-generated in CI) └── architecture.md # Layering, dependency rule, performance notes, roadmap </p>
+<div class="fragment"><div class="line">optpricer/</div>
+<div class="line">├── CMakeLists.txt                      # Root build script (FetchContent for CLI11 / GTest / Benchmark / json)</div>
+<div class="line">├── Dockerfile                          # Multi-stage build (build -&gt; runtime)</div>
+<div class="line">├── Doxyfile                            # Doxygen configuration for API documentation</div>
+<div class="line">├── README.md                           # This file</div>
+<div class="line">├── AGENTS.md                           # Instructions for AI coding agents</div>
+<div class="line">├── CLAUDE.md                           # Claude Code specific instruction (imports AGENTS.md)</div>
+<div class="line">├── .clang-format                       # Code formatting rules</div>
+<div class="line">├── .clang-tidy                         # Static analysis configuration</div>
+<div class="line">├── .gitignore                          # Ignore build artifacts and local DB files</div>
+<div class="line">│</div>
+<div class="line">├── .github/</div>
+<div class="line">│   └── workflows/</div>
+<div class="line">│       └── ci.yml                      # CI: build -&gt; test -&gt; benchmark -&gt; docker build -&gt; deploy docs</div>
+<div class="line">│</div>
+<div class="line">├── include/</div>
+<div class="line">│   └── optpricer/                      # Public headers (dependency-inversion boundaries)</div>
+<div class="line">│       ├── domain/                     # Pure domain layer (no I/O, no SQL, no CLI)</div>
+<div class="line">│       │   ├── option_input.hpp</div>
+<div class="line">│       │   ├── pricing_result.hpp</div>
+<div class="line">│       │   ├── i_pricing_engine.hpp</div>
+<div class="line">│       │   ├── black_scholes.hpp</div>
+<div class="line">│       │   ├── implied_vol.hpp</div>
+<div class="line">│       │   └── monte_carlo.hpp</div>
+<div class="line">│       ├── application/                # Orchestration services</div>
+<div class="line">│       │   ├── pricing_service.hpp</div>
+<div class="line">│       │   └── batch_service.hpp</div>
+<div class="line">│       └── infrastructure/             # Concrete adapters (CSV, SQLite)</div>
+<div class="line">│           ├── csv_parser.hpp</div>
+<div class="line">│           └── sqlite_repository.hpp</div>
+<div class="line">│</div>
+<div class="line">├── src/                                # Implementations</div>
+<div class="line">│   ├── domain/</div>
+<div class="line">│   ├── application/</div>
+<div class="line">│   ├── infrastructure/</div>
+<div class="line">│   └── main.cpp                        # CLI wiring via CLI11</div>
+<div class="line">│</div>
+<div class="line">├── tests/                              # GoogleTest unit tests (ctest-discoverable)</div>
+<div class="line">│   ├── test_black_scholes.cpp</div>
+<div class="line">│   ├── test_implied_vol.cpp</div>
+<div class="line">│   ├── test_monte_carlo.cpp</div>
+<div class="line">│   └── test_csv_parser.cpp</div>
+<div class="line">│</div>
+<div class="line">├── benchmarks/                         # Google Benchmark performance tests</div>
+<div class="line">│   └── benchmark_pricing.cpp</div>
+<div class="line">│</div>
+<div class="line">├── examples/</div>
+<div class="line">│   └── sample_options.csv              # Sample batch input</div>
+<div class="line">│</div>
+<div class="line">├── sql/</div>
+<div class="line">│   └── schema.sql                      # PostgreSQL reference schema</div>
+<div class="line">│</div>
+<div class="line">└── docs/</div>
+<div class="line">    ├── architecture.md                 # Layering, dependency rule, performance notes, roadmap</div>
+<div class="line">    ├── rtm.md                          # Requirements Traceability Matrix</div>
+<div class="line">    ├── runbook.md                      # Operational runbook</div>
+<div class="line">    └── html/                           # Doxygen output (auto-generated in CI)</div>
+</div><!-- fragment --><hr  />
+<h1><a class="anchor" id="autotoc_md4"></a>
+Performance &amp; Documentation</h1>
+<ul>
+<li><b>Domain Hot-Path</b>: <code>BlackScholesEngine</code> caches normal CDF/PDF evaluations to minimize transcendental calls; <code>MonteCarloEngine</code> uses antithetic variates and a reusable <code>ThreadPool</code> with thread-local <code>std::mt19937_64</code> generators to avoid per-call thread creation overhead.</li>
+<li><b>Zero-Allocation Parsing</b>: <code>CsvParser</code> parses numbers with <code>std::from_chars</code> over <code>std::string_view</code> and reuses field buffers across rows.</li>
+<li><b>SQLite Persistence</b>: <code>SqliteRepository</code> enables <code>WAL</code> mode, <code>synchronous=NORMAL</code>, prepared statement reuse (<code>sqlite3_reset</code>), and single-transaction batching.</li>
+</ul>
+<p>See:</p><ul>
+<li>Architecture — layering, performance design decisions, and roadmap</li>
+<li>Requirements Traceability Matrix — functional &amp; non-functional requirements mapped to code and tests</li>
+<li>Operational Runbook — build, CLI usage, benchmarking, and troubleshooting </li>
+</ul>
 </div></div><!-- contents -->
 </div><!-- PageDoc -->
 <!-- start footer part -->

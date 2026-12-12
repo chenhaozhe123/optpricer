@@ -1,6 +1,4 @@
 var searchData=
 [
-  ['_7eimpl_0',['~Impl',['../structoptpricer_1_1infrastructure_1_1SqliteRepository_1_1Impl.html#a5eb59c8e62e5975044ab8e26be791d5a',1,'optpricer::infrastructure::SqliteRepository::Impl']]],
-  ['_7eipricingengine_1',['~IPricingEngine',['../classoptpricer_1_1domain_1_1IPricingEngine.html#a39b00678d8c9f48419b19f1472119e13',1,'optpricer::domain::IPricingEngine']]],
-  ['_7esqliterepository_2',['~SqliteRepository',['../classoptpricer_1_1infrastructure_1_1SqliteRepository.html#a0e08ff531e1bab69ca9d8c00549bd94b',1,'optpricer::infrastructure::SqliteRepository']]]
+  ['threadpool_0',['threadpool',['../classoptpricer_1_1domain_1_1ThreadPool.html#a4bab6e0c1e7e7e53f3e8f4e6cf00550b',1,'optpricer::domain::ThreadPool::ThreadPool(std::size_t num_threads)'],['../classoptpricer_1_1domain_1_1ThreadPool.html#a851df524c74f983388557a2493ea189e',1,'optpricer::domain::ThreadPool::ThreadPool(const ThreadPool &amp;)=delete']]]
 ];
