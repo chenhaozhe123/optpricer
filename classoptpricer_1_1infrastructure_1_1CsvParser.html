@@ -88,6 +88,10 @@ Public Member Functions</h2></td></tr>
 <tr class="separator:a0f291abf1f9d831ec63776c12405a88b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a52b0a2c76984cc5b6876fb6f766ab2a3" id="r_a52b0a2c76984cc5b6876fb6f766ab2a3"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structoptpricer_1_1infrastructure_1_1CsvParseResult.html">CsvParseResult</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classoptpricer_1_1infrastructure_1_1CsvParser.html#a52b0a2c76984cc5b6876fb6f766ab2a3">parse_file</a> (const std::string &amp;path) const</td></tr>
 <tr class="separator:a52b0a2c76984cc5b6876fb6f766ab2a3"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab41dd0dcadc22c07f3fe66a8794cf7f0" id="r_ab41dd0dcadc22c07f3fe66a8794cf7f0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classoptpricer_1_1infrastructure_1_1CsvParser.html#ab41dd0dcadc22c07f3fe66a8794cf7f0">parse_stream</a> (std::istream &amp;input, const std::function&lt; void(const <a class="el" href="structoptpricer_1_1domain_1_1OptionInput.html">domain::OptionInput</a> &amp;)&gt; &amp;on_option, const std::function&lt; void(const <a class="el" href="structoptpricer_1_1infrastructure_1_1CsvParseError.html">CsvParseError</a> &amp;)&gt; &amp;on_error) const</td></tr>
+<tr class="separator:ab41dd0dcadc22c07f3fe66a8794cf7f0"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4d25d2e79810db5f3f7aa056cc143146" id="r_a4d25d2e79810db5f3f7aa056cc143146"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classoptpricer_1_1infrastructure_1_1CsvParser.html#a4d25d2e79810db5f3f7aa056cc143146">parse_file_stream</a> (const std::string &amp;path, const std::function&lt; void(const <a class="el" href="structoptpricer_1_1domain_1_1OptionInput.html">domain::OptionInput</a> &amp;)&gt; &amp;on_option, const std::function&lt; void(const <a class="el" href="structoptpricer_1_1infrastructure_1_1CsvParseError.html">CsvParseError</a> &amp;)&gt; &amp;on_error) const</td></tr>
+<tr class="separator:a4d25d2e79810db5f3f7aa056cc143146"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <h2 class="groupheader">Member Function Documentation</h2>
 <a id="a0f291abf1f9d831ec63776c12405a88b" name="a0f291abf1f9d831ec63776c12405a88b"></a>
@@ -120,6 +124,74 @@ Public Member Functions</h2></td></tr>
           <td class="paramtype">const std::string &amp;&#160;</td>
           <td class="paramname"><em>path</em></td><td>)</td>
           <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a4d25d2e79810db5f3f7aa056cc143146" name="a4d25d2e79810db5f3f7aa056cc143146"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4d25d2e79810db5f3f7aa056cc143146">&#9670;&#160;</a></span>parse_file_stream()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void optpricer::infrastructure::CsvParser::parse_file_stream </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;&#160;</td>
+          <td class="paramname"><em>path</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::function&lt; void(const <a class="el" href="structoptpricer_1_1domain_1_1OptionInput.html">domain::OptionInput</a> &amp;)&gt; &amp;&#160;</td>
+          <td class="paramname"><em>on_option</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::function&lt; void(const <a class="el" href="structoptpricer_1_1infrastructure_1_1CsvParseError.html">CsvParseError</a> &amp;)&gt; &amp;&#160;</td>
+          <td class="paramname"><em>on_error</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="ab41dd0dcadc22c07f3fe66a8794cf7f0" name="ab41dd0dcadc22c07f3fe66a8794cf7f0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab41dd0dcadc22c07f3fe66a8794cf7f0">&#9670;&#160;</a></span>parse_stream()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void optpricer::infrastructure::CsvParser::parse_stream </td>
+          <td>(</td>
+          <td class="paramtype">std::istream &amp;&#160;</td>
+          <td class="paramname"><em>input</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::function&lt; void(const <a class="el" href="structoptpricer_1_1domain_1_1OptionInput.html">domain::OptionInput</a> &amp;)&gt; &amp;&#160;</td>
+          <td class="paramname"><em>on_option</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::function&lt; void(const <a class="el" href="structoptpricer_1_1infrastructure_1_1CsvParseError.html">CsvParseError</a> &amp;)&gt; &amp;&#160;</td>
+          <td class="paramname"><em>on_error</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td> const</td>
         </tr>
       </table>
 </div><div class="memdoc">
