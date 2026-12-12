@@ -1,5 +1,4 @@
 var searchData=
 [
-  ['gamma_0',['gamma',['../structoptpricer_1_1domain_1_1Greeks.html#a7a776ad2e20d6ec242f4e153381d5a16',1,'optpricer::domain::Greeks']]],
-  ['greeks_1',['greeks',['../structoptpricer_1_1domain_1_1PricingResult.html#a45f61727f420de1d963aee4fe23f75da',1,'optpricer::domain::PricingResult']]]
+  ['errors_0',['errors',['../structoptpricer_1_1application_1_1BatchStats.html#a7eaebf8b22a78897afc0ab9bbf58f6c8',1,'optpricer::application::BatchStats::errors'],['../structoptpricer_1_1infrastructure_1_1CsvParseResult.html#a18991ebb6c480381fe7ee0fe2f32269f',1,'optpricer::infrastructure::CsvParseResult::errors']]]
 ];

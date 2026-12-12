@@ -1,5 +1,5 @@
 var searchData=
 [
-  ['vega_0',['vega',['../structoptpricer_1_1domain_1_1Greeks.html#a767813c13e16588e8924861d0ee7c430',1,'optpricer::domain::Greeks']]],
-  ['volatility_1',['volatility',['../structoptpricer_1_1domain_1_1ImpliedVolResult.html#aaeb3c929771026b466a3d225b70f9116',1,'optpricer::domain::ImpliedVolResult::volatility'],['../structoptpricer_1_1domain_1_1OptionInput.html#af66dbec3d55ff3b11708d4e449dad091',1,'optpricer::domain::OptionInput::volatility']]]
+  ['upandin_0',['UpAndIn',['../namespaceoptpricer_1_1domain.html#a630f15496220e829526f1bc866bec271a138dadb0dadc2e69b9219fa6181aa304',1,'optpricer::domain']]],
+  ['upandout_1',['UpAndOut',['../namespaceoptpricer_1_1domain.html#a630f15496220e829526f1bc866bec271afdc5aff4be7490f6cc64889f3bec68de',1,'optpricer::domain']]]
 ];

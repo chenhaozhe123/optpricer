@@ -5,5 +5,5 @@ digraph "Graphical Class Hierarchy"
   edge [fontname=Helvetica,fontsize=10,labelfontname=Helvetica,labelfontsize=10];
   node [fontname=Helvetica,fontsize=10,shape=box,height=0.2,width=0.4];
   rankdir="LR";
-  Node0 [id="Node000000",label="optpricer::infrastructure\l::CsvParseError",height=0.2,width=0.4,color="grey40", fillcolor="white", style="filled",URL="$structoptpricer_1_1infrastructure_1_1CsvParseError.html",tooltip=" "];
+  Node0 [id="Node000000",label="optpricer::domain::\lThreadPool",height=0.2,width=0.4,color="grey40", fillcolor="white", style="filled",URL="$classoptpricer_1_1domain_1_1ThreadPool.html",tooltip=" "];
 }

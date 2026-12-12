@@ -86,8 +86,8 @@ $(function() {
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a2e2e984a572e98e4c4a4f0fbf9db6406" id="r_a2e2e984a572e98e4c4a4f0fbf9db6406"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classoptpricer_1_1application_1_1BatchService.html#a2e2e984a572e98e4c4a4f0fbf9db6406">BatchService</a> (std::shared_ptr&lt; <a class="el" href="classoptpricer_1_1application_1_1PricingService.html">PricingService</a> &gt; pricing, std::shared_ptr&lt; <a class="el" href="classoptpricer_1_1infrastructure_1_1SqliteRepository.html">infrastructure::SqliteRepository</a> &gt; repo)</td></tr>
 <tr class="separator:a2e2e984a572e98e4c4a4f0fbf9db6406"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a7aa686866961615fdb24024d79c62d93" id="r_a7aa686866961615fdb24024d79c62d93"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structoptpricer_1_1application_1_1BatchStats.html">BatchStats</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classoptpricer_1_1application_1_1BatchService.html#a7aa686866961615fdb24024d79c62d93">process_csv</a> (const std::string &amp;path, bool persist)</td></tr>
-<tr class="separator:a7aa686866961615fdb24024d79c62d93"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af4e36adda99aed9d44bb16ae2dfb6981" id="r_af4e36adda99aed9d44bb16ae2dfb6981"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structoptpricer_1_1application_1_1BatchStats.html">BatchStats</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classoptpricer_1_1application_1_1BatchService.html#af4e36adda99aed9d44bb16ae2dfb6981">process_csv</a> (const std::string &amp;path, bool persist, <a class="el" href="namespaceoptpricer_1_1application.html#a9f0bf20f24e7dd07aff4b06b3d447f41">BatchMode</a> mode=<a class="el" href="namespaceoptpricer_1_1application.html#a9f0bf20f24e7dd07aff4b06b3d447f41a3601146c4e948c32b6424d2c0a7f0118">BatchMode::Price</a>, std::size_t threads=0)</td></tr>
+<tr class="separator:af4e36adda99aed9d44bb16ae2dfb6981"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a2e2e984a572e98e4c4a4f0fbf9db6406" name="a2e2e984a572e98e4c4a4f0fbf9db6406"></a>
@@ -119,8 +119,8 @@ Public Member Functions</h2></td></tr>
 </div>
 </div>
 <h2 class="groupheader">Member Function Documentation</h2>
-<a id="a7aa686866961615fdb24024d79c62d93" name="a7aa686866961615fdb24024d79c62d93"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a7aa686866961615fdb24024d79c62d93">&#9670;&#160;</a></span>process_csv()</h2>
+<a id="af4e36adda99aed9d44bb16ae2dfb6981" name="af4e36adda99aed9d44bb16ae2dfb6981"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af4e36adda99aed9d44bb16ae2dfb6981">&#9670;&#160;</a></span>process_csv()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -135,7 +135,19 @@ Public Member Functions</h2></td></tr>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">bool&#160;</td>
-          <td class="paramname"><em>persist</em>&#160;</td>
+          <td class="paramname"><em>persist</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="namespaceoptpricer_1_1application.html#a9f0bf20f24e7dd07aff4b06b3d447f41">BatchMode</a>&#160;</td>
+          <td class="paramname"><em>mode</em> = <code><a class="el" href="namespaceoptpricer_1_1application.html#a9f0bf20f24e7dd07aff4b06b3d447f41a3601146c4e948c32b6424d2c0a7f0118">BatchMode::Price</a></code>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::size_t&#160;</td>
+          <td class="paramname"><em>threads</em> = <code>0</code>&#160;</td>
         </tr>
         <tr>
           <td></td>
