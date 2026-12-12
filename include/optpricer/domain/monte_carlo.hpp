@@ -12,6 +12,7 @@ struct MonteCarloConfig {
     std::size_t threads{0};  // 0 = hardware_concurrency
     unsigned int seed{42};
     bool antithetic{true};
+    bool compute_greeks{false};  // Enable CRN finite-difference Delta, Gamma, Vega
 };
 
 class MonteCarloEngine final : public IPricingEngine {

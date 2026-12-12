@@ -94,3 +94,23 @@ TEST(MonteCarlo, BarrierInOutParity) {
     EXPECT_GT(d_in, 0.0);
     EXPECT_NEAR(d_out + d_in, v, 1e-9);
 }
+
+TEST(MonteCarlo, ComputesCrnGreeksCloseToBlackScholes) {
+    OptionInput in{"AAPL", OptionType::Call, 100.0, 100.0, 1.0, 0.05, 0.2, 0.0,
+                   ExerciseStyle::European, PayoffStyle::Vanilla, 0.0, 0.02};
+    BlackScholesEngine bs;
+    const auto bs_res = bs.price(in);
+
+    MonteCarloConfig cfg;
+    cfg.paths = 100'000;
+    cfg.threads = 2;
+    cfg.seed = 42;
+    cfg.compute_greeks = true;
+    MonteCarloEngine mc(cfg);
+    const auto mc_res = mc.price(in);
+
+    EXPECT_NEAR(mc_res.price, bs_res.price, 0.2);
+    EXPECT_NEAR(mc_res.greeks.delta, bs_res.greeks.delta, 0.02);
+    EXPECT_NEAR(mc_res.greeks.gamma, bs_res.greeks.gamma, 0.01);
+    EXPECT_NEAR(mc_res.greeks.vega, bs_res.greeks.vega, 2.0);
+}

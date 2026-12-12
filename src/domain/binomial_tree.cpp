@@ -18,6 +18,9 @@ void validate(const OptionInput& in) {
     if (!std::isfinite(in.risk_free_rate)) {
         throw std::invalid_argument("risk_free_rate must be finite");
     }
+    if (!std::isfinite(in.dividend_yield)) {
+        throw std::invalid_argument("dividend_yield must be finite");
+    }
     if (!std::isfinite(in.volatility) || !(in.volatility > 0.0)) {
         throw std::invalid_argument("volatility must be finite and positive");
     }
@@ -42,12 +45,13 @@ PricingResult BinomialTreeEngine::price(const OptionInput& in) const {
     const double K = in.strike;
     const double T = in.time_to_maturity;
     const double r = in.risk_free_rate;
+    const double q_div = in.dividend_yield;
     const double sigma = in.volatility;
 
     const double dt = T / static_cast<double>(N);
     const double u = std::exp(sigma * std::sqrt(dt));
     const double d = 1.0 / u;
-    const double growth = std::exp(r * dt);
+    const double growth = std::exp((r - q_div) * dt);
     const double df = std::exp(-r * dt);
     const double p = (growth - d) / (u - d);
     if (!(p > 0.0 && p < 1.0)) {

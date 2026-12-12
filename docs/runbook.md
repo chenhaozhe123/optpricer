@@ -94,9 +94,9 @@ Parallel batch implied volatility calculation:
 ```bash
 ./build/optpricer mc --type C --spot 100 --strike 100 --ttm 1.0 --rate 0.05 --vol 0.2 --paths 200000 --threads 4
 ```
-Multi-step Asian & Barrier options:
+Multi-step Asian & Barrier options (with `--greeks` and `--dividend`):
 ```bash
-./build/optpricer mc --payoff asian --steps 64 --type C --spot 100 --strike 100 --ttm 1.0 --rate 0.05 --vol 0.2 --paths 100000
+./build/optpricer mc --payoff asian --steps 64 --type C --spot 100 --strike 100 --ttm 1.0 --rate 0.05 --vol 0.2 --dividend 0.02 --paths 100000 --greeks
 ./build/optpricer mc --payoff down-out --barrier 85 --steps 50 --type C --spot 100 --strike 100 --ttm 1.0 --rate 0.05 --vol 0.25 --paths 100000
 ```
 

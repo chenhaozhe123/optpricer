@@ -19,6 +19,7 @@ struct OptionInput {
     ExerciseStyle style{ExerciseStyle::European};
     PayoffStyle payoff{PayoffStyle::Vanilla};
     double barrier{0.0};
+    double dividend_yield{0.0};
 };
 
 }  // namespace optpricer::domain

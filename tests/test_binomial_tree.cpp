@@ -39,3 +39,14 @@ TEST(BinomialTree, AmericanCallEqualsEuropeanCallWithoutDividends) {
     BinomialTreeEngine crr({200});
     EXPECT_NEAR(crr.price(amer).price, crr.price(euro).price, 1e-9);
 }
+
+TEST(BinomialTree, AmericanCallWithDividendExceedsEuropean) {
+    OptionInput euro{"C_EU_DIV", OptionType::Call, 120.0, 100.0, 1.0, 0.03, 0.2, 0.0,
+                     ExerciseStyle::European, PayoffStyle::Vanilla, 0.0, 0.08};
+    OptionInput amer = euro;
+    amer.instrument = "C_US_DIV";
+    amer.style = ExerciseStyle::American;
+
+    BinomialTreeEngine crr({300});
+    EXPECT_GT(crr.price(amer).price, crr.price(euro).price);
+}

@@ -25,6 +25,9 @@ void validate(const OptionInput& in) {
     if (!std::isfinite(in.risk_free_rate)) {
         throw std::invalid_argument("risk_free_rate must be finite");
     }
+    if (!std::isfinite(in.dividend_yield)) {
+        throw std::invalid_argument("dividend_yield must be finite");
+    }
     if (!std::isfinite(in.volatility) || !(in.volatility > 0.0)) {
         throw std::invalid_argument("volatility must be finite and positive");
     }
@@ -324,64 +327,90 @@ MonteCarloEngine::MonteCarloEngine(MonteCarloConfig config) : config_(config) {
 
 PricingResult MonteCarloEngine::price(const OptionInput& in) const {
     validate(in);
-    const double S = in.spot, K = in.strike, T = in.time_to_maturity;
-    const double r = in.risk_free_rate, sigma = in.volatility;
-    const double drift = (r - 0.5 * sigma * sigma) * T;
-    const double vol_sqrtT = sigma * std::sqrt(T);
-    const double df = std::exp(-r * T);
 
-    const std::size_t n_threads = config_.threads;
-    const bool use_multistep = (in.payoff != PayoffStyle::Vanilla) || (config_.steps > 1);
-    const std::size_t effective_steps = use_multistep ? std::max<std::size_t>(config_.steps, 2) : 1;
-    const double dt = T / static_cast<double>(effective_steps);
-    const double drift_dt = (r - 0.5 * sigma * sigma) * dt;
-    const double vol_sqrt_dt = sigma * std::sqrt(dt);
+    auto run_mc = [&](const OptionInput& opt) -> PricingResult {
+        const double S = opt.spot, K = opt.strike, T = opt.time_to_maturity;
+        const double r = opt.risk_free_rate, q_div = opt.dividend_yield, sigma = opt.volatility;
+        const double drift = (r - q_div - 0.5 * sigma * sigma) * T;
+        const double vol_sqrtT = sigma * std::sqrt(T);
+        const double df = std::exp(-r * T);
 
-    ChunkStats total;
+        const std::size_t n_threads = config_.threads;
+        const bool use_multistep = (opt.payoff != PayoffStyle::Vanilla) || (config_.steps > 1);
+        const std::size_t effective_steps =
+            use_multistep ? std::max<std::size_t>(config_.steps, 2) : 1;
+        const double dt = T / static_cast<double>(effective_steps);
+        const double drift_dt = (r - q_div - 0.5 * sigma * sigma) * dt;
+        const double vol_sqrt_dt = sigma * std::sqrt(dt);
 
-    if (n_threads == 1 || !pool_) {
-        // Fast path: execute directly on caller thread without synchronization overhead.
-        total = use_multistep
-                    ? simulate_path_chunk(config_.paths, config_.seed, in, effective_steps,
-                                          drift_dt, vol_sqrt_dt, config_.antithetic)
-                    : simulate_chunk(config_.paths, config_.seed, in.type, S, K,
-                                     drift, vol_sqrtT, config_.antithetic);
-    } else {
-        const std::size_t per_thread = config_.paths / n_threads;
-        const std::size_t remainder = config_.paths % n_threads;
+        ChunkStats total;
 
-        std::vector<ChunkStats> partial(n_threads);
-        std::vector<std::future<void>> futures;
-        futures.reserve(n_threads);
+        if (n_threads == 1 || !pool_) {
+            // Fast path: execute directly on caller thread without synchronization overhead.
+            total = use_multistep
+                        ? simulate_path_chunk(config_.paths, config_.seed, opt, effective_steps,
+                                              drift_dt, vol_sqrt_dt, config_.antithetic)
+                        : simulate_chunk(config_.paths, config_.seed, opt.type, S, K,
+                                         drift, vol_sqrtT, config_.antithetic);
+        } else {
+            const std::size_t per_thread = config_.paths / n_threads;
+            const std::size_t remainder = config_.paths % n_threads;
 
-        for (std::size_t t = 0; t < n_threads; ++t) {
-            const std::size_t n = per_thread + (t < remainder ? 1 : 0);
-            const unsigned int seed = config_.seed + static_cast<unsigned int>(t) * 7919u;
-            futures.push_back(pool_->submit([&, t, n, seed]() {
-                partial[t] = use_multistep
-                                 ? simulate_path_chunk(n, seed, in, effective_steps,
-                                                       drift_dt, vol_sqrt_dt, config_.antithetic)
-                                 : simulate_chunk(n, seed, in.type, S, K,
-                                                  drift, vol_sqrtT, config_.antithetic);
-            }));
+            std::vector<ChunkStats> partial(n_threads);
+            std::vector<std::future<void>> futures;
+            futures.reserve(n_threads);
+
+            for (std::size_t t = 0; t < n_threads; ++t) {
+                const std::size_t n = per_thread + (t < remainder ? 1 : 0);
+                const unsigned int seed = config_.seed + static_cast<unsigned int>(t) * 7919u;
+                futures.push_back(pool_->submit([&, t, n, seed]() {
+                    partial[t] = use_multistep
+                                     ? simulate_path_chunk(n, seed, opt, effective_steps,
+                                                           drift_dt, vol_sqrt_dt, config_.antithetic)
+                                     : simulate_chunk(n, seed, opt.type, S, K,
+                                                      drift, vol_sqrtT, config_.antithetic);
+                }));
+            }
+            for (auto& f : futures) f.get();
+            for (const auto& s : partial) {
+                total.sum += s.sum;
+                total.sample_sum += s.sample_sum;
+                total.sample_sum_sq += s.sample_sum_sq;
+                total.sample_count += s.sample_count;
+            }
         }
-        for (auto& f : futures) f.get();
-        for (const auto& s : partial) {
-            total.sum += s.sum;
-            total.sample_sum += s.sample_sum;
-            total.sample_sum_sq += s.sample_sum_sq;
-            total.sample_count += s.sample_count;
-        }
-    }
 
-    PricingResult res;
-    res.instrument = in.instrument;
-    res.price = df * (total.sum / static_cast<double>(config_.paths));
-    if (total.sample_count > 1) {
-        const double n_samples = static_cast<double>(total.sample_count);
-        const double mean = total.sample_sum / n_samples;
-        const double var = std::max(0.0, (total.sample_sum_sq / n_samples) - mean * mean);
-        res.std_error = df * std::sqrt(var / n_samples);
+        PricingResult out;
+        out.instrument = opt.instrument;
+        out.price = df * (total.sum / static_cast<double>(config_.paths));
+        if (total.sample_count > 1) {
+            const double n_samples = static_cast<double>(total.sample_count);
+            const double mean = total.sample_sum / n_samples;
+            const double var = std::max(0.0, (total.sample_sum_sq / n_samples) - mean * mean);
+            out.std_error = df * std::sqrt(var / n_samples);
+        }
+        return out;
+    };
+
+    PricingResult res = run_mc(in);
+    if (config_.compute_greeks) {
+        // Common Random Numbers (CRN) central finite differences using identical PRNG seeds.
+        const double dS = std::max(1e-4, 0.01 * in.spot);
+        OptionInput up_s = in;
+        up_s.spot = in.spot + dS;
+        OptionInput dn_s = in;
+        dn_s.spot = in.spot - dS;
+        const double p_up_s = run_mc(up_s).price;
+        const double p_dn_s = run_mc(dn_s).price;
+        res.greeks.delta = (p_up_s - p_dn_s) / (2.0 * dS);
+        res.greeks.gamma = (p_up_s - 2.0 * res.price + p_dn_s) / (dS * dS);
+
+        const double dVol = std::min(0.005, 0.5 * in.volatility);
+        OptionInput up_v = in;
+        up_v.volatility = in.volatility + dVol;
+        OptionInput dn_v = in;
+        dn_v.volatility = in.volatility - dVol;
+        res.greeks.vega = (run_mc(up_v).price - run_mc(dn_v).price) / (2.0 * dVol);
     }
     return res;
 }

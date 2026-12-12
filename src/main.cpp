@@ -27,7 +27,7 @@ int main(int argc, char** argv) {
     std::string price_engine = "bs";
     std::string style_str = "european";
     std::size_t tree_steps = 200;
-    double spot = 100.0, strike = 100.0, ttm = 1.0, rate = 0.05, vol = 0.2;
+    double spot = 100.0, strike = 100.0, ttm = 1.0, rate = 0.05, vol = 0.2, div_yield = 0.0;
     price_cmd->add_option("--instrument", instrument);
     price_cmd->add_option("--type", type_str)->check(CLI::IsMember({"C", "P", "Call", "Put"}));
     price_cmd->add_option("--engine", price_engine, "Pricing engine: bs or binomial")
@@ -40,6 +40,7 @@ int main(int argc, char** argv) {
     price_cmd->add_option("--ttm", ttm)->required();
     price_cmd->add_option("--rate", rate)->required();
     price_cmd->add_option("--vol", vol)->required();
+    price_cmd->add_option("--dividend", div_yield, "Continuous dividend yield");
 
     // batch
     auto* batch_cmd = app.add_subcommand("batch", "Batch price or compute IV from CSV");
@@ -67,18 +68,21 @@ int main(int argc, char** argv) {
     iv_cmd->add_option("--rate", rate)->required();
     iv_cmd->add_option("--type", type_str)->check(CLI::IsMember({"C", "P"}));
     iv_cmd->add_option("--market-price", market_price)->required();
+    iv_cmd->add_option("--dividend", div_yield, "Continuous dividend yield");
 
     // mc
     auto* mc_cmd = app.add_subcommand("mc", "Monte Carlo pricing (vanilla, Asian, or barrier)");
     std::string payoff_str = "vanilla";
     double barrier = 0.0;
     std::size_t mc_steps = 1;
+    bool mc_greeks = false;
     mc_cmd->add_option("--instrument", instrument);
     mc_cmd->add_option("--spot", spot)->required();
     mc_cmd->add_option("--strike", strike)->required();
     mc_cmd->add_option("--ttm", ttm)->required();
     mc_cmd->add_option("--rate", rate)->required();
     mc_cmd->add_option("--vol", vol)->required();
+    mc_cmd->add_option("--dividend", div_yield, "Continuous dividend yield");
     mc_cmd->add_option("--type", type_str)->check(CLI::IsMember({"C", "P"}));
     mc_cmd->add_option("--payoff", payoff_str,
                        "Payoff: vanilla, asian, up-out, down-out, up-in, down-in")
@@ -87,6 +91,7 @@ int main(int argc, char** argv) {
     mc_cmd->add_option("--steps", mc_steps, "Time steps per path (default 1 for vanilla)");
     mc_cmd->add_option("--paths", paths);
     mc_cmd->add_option("--threads", threads);
+    mc_cmd->add_flag("--greeks", mc_greeks, "Compute CRN finite-difference Delta, Gamma, Vega");
 
     // query
     auto* query_cmd = app.add_subcommand("query", "Query persisted results");
@@ -125,7 +130,9 @@ int main(int argc, char** argv) {
             optpricer::application::PricingService svc(engine);
             optpricer::domain::OptionInput in{instrument, to_type(type_str),
                                              spot, strike, ttm, rate, vol, 0.0,
-                                             to_style(style_str)};
+                                             to_style(style_str),
+                                             optpricer::domain::PayoffStyle::Vanilla,
+                                             0.0, div_yield};
             auto r = svc.price(in);
             if (json_output) {
                 nlohmann::json j{
@@ -171,7 +178,10 @@ int main(int argc, char** argv) {
                       << " errors=" << stats.errors << '\n';
         } else if (*iv_cmd) {
             optpricer::domain::OptionInput in{instrument, to_type(type_str),
-                                             spot, strike, ttm, rate, 0.2, market_price};
+                                             spot, strike, ttm, rate, 0.2, market_price,
+                                             optpricer::domain::ExerciseStyle::European,
+                                             optpricer::domain::PayoffStyle::Vanilla,
+                                             0.0, div_yield};
             auto r = optpricer::domain::implied_volatility_newton(in);
             if (json_output) {
                 nlohmann::json j{
@@ -189,22 +199,32 @@ int main(int argc, char** argv) {
             cfg.paths = paths;
             cfg.steps = mc_steps;
             cfg.threads = threads;
+            cfg.compute_greeks = mc_greeks;
             auto engine = std::make_shared<optpricer::domain::MonteCarloEngine>(cfg);
             optpricer::application::PricingService svc(engine);
             optpricer::domain::OptionInput in{instrument, to_type(type_str),
                                              spot, strike, ttm, rate, vol, 0.0,
                                              optpricer::domain::ExerciseStyle::European,
-                                             to_payoff(payoff_str), barrier};
+                                             to_payoff(payoff_str), barrier, div_yield};
             auto r = svc.price(in);
             if (json_output) {
                 nlohmann::json j{
                     {"instrument", r.instrument},
                     {"mc_price", r.price},
-                    {"std_error", r.std_error}};
+                    {"std_error", r.std_error},
+                    {"delta", r.greeks.delta},
+                    {"gamma", r.greeks.gamma},
+                    {"vega", r.greeks.vega}};
                 std::cout << j.dump() << '\n';
             } else {
                 std::cout << "mc_price=" << r.price
-                          << " std_error=" << r.std_error << '\n';
+                          << " std_error=" << r.std_error;
+                if (mc_greeks) {
+                    std::cout << " delta=" << r.greeks.delta
+                              << " gamma=" << r.greeks.gamma
+                              << " vega=" << r.greeks.vega;
+                }
+                std::cout << '\n';
             }
         } else if (*query_cmd) {
             optpricer::infrastructure::SqliteRepository repo(db_path);

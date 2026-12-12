@@ -43,3 +43,15 @@ TEST(BlackScholes, NonFiniteInputThrows) {
                          std::numeric_limits<double>::quiet_NaN(), 0.2, 0.0};
     EXPECT_THROW(engine.price(nan_rate), std::invalid_argument);
 }
+
+TEST(BlackScholes, DividendYieldPutCallParity) {
+    const double S = 100.0, K = 100.0, T = 1.0, r = 0.05, q = 0.03, sigma = 0.2;
+    OptionInput call_in{"C", OptionType::Call, S, K, T, r, sigma, 0.0,
+                        ExerciseStyle::European, PayoffStyle::Vanilla, 0.0, q};
+    OptionInput put_in{"P", OptionType::Put, S, K, T, r, sigma, 0.0,
+                       ExerciseStyle::European, PayoffStyle::Vanilla, 0.0, q};
+    BlackScholesEngine engine;
+    const double call = engine.price(call_in).price;
+    const double put = engine.price(put_in).price;
+    EXPECT_NEAR(call - put, S * std::exp(-q * T) - K * std::exp(-r * T), 1e-9);
+}

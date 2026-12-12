@@ -18,18 +18,23 @@ ImpliedVolResult implied_volatility_newton(const OptionInput& input,
     if (!std::isfinite(input.risk_free_rate)) {
         throw std::invalid_argument("risk_free_rate must be finite");
     }
+    if (!std::isfinite(input.dividend_yield)) {
+        throw std::invalid_argument("dividend_yield must be finite");
+    }
     if (!std::isfinite(input.market_price) || !(input.market_price > 0.0)) {
         throw std::invalid_argument("market_price must be finite and positive");
     }
 
-    // Check strict European no-arbitrage bounds before root finding.
+    // Check strict European no-arbitrage bounds (with continuous dividend yield) before root finding.
     const double df = std::exp(-input.risk_free_rate * input.time_to_maturity);
+    const double df_q = std::exp(-input.dividend_yield * input.time_to_maturity);
+    const double discounted_spot = input.spot * df_q;
     const double discounted_strike = input.strike * df;
     const double lower_bound = (input.type == OptionType::Call)
-                                   ? std::max(input.spot - discounted_strike, 0.0)
-                                   : std::max(discounted_strike - input.spot, 0.0);
+                                   ? std::max(discounted_spot - discounted_strike, 0.0)
+                                   : std::max(discounted_strike - discounted_spot, 0.0);
     const double upper_bound =
-        (input.type == OptionType::Call) ? input.spot : discounted_strike;
+        (input.type == OptionType::Call) ? discounted_spot : discounted_strike;
     if (input.market_price <= lower_bound || input.market_price >= upper_bound) {
         return {0.0, 0, false};
     }
