@@ -2,7 +2,7 @@
 
 A high-performance option pricing and Monte Carlo simulation engine built with C++20.
 The project follows Clean Architecture: the domain layer is pure C++ with no external
-dependencies, the CLI writes JSONL to stdout and diagnostics to stderr, and persistence
+dependencies, the CLI writes JSONL to stdout (`batch` by default, or via `--json` on all subcommands) and diagnostics to stderr, and persistence
 uses SQLite with WAL mode, prepared statements, and an explicit enclosing transaction.
 
 All third-party libraries (CLI11, GoogleTest, Google Benchmark, nlohmann/json) are pulled

@@ -40,3 +40,22 @@ TEST(SqliteRepository, RollbackDiscardsUncommittedRows) {
     auto rows = repo.query_by_instrument("MSFT");
     EXPECT_TRUE(rows.empty());
 }
+
+TEST(SqliteRepository, OrdersMostRecentSameSecondFirst) {
+    infrastructure::SqliteRepository repo(":memory:");
+    repo.init_schema();
+
+    domain::OptionInput in{"NVDA", domain::OptionType::Call, 100.0, 100.0, 1.0, 0.05, 0.2, 0.0};
+    domain::PricingResult first{"NVDA", 10.0, 0.0, 0.0, {}};
+    domain::PricingResult second{"NVDA", 12.5, 0.0, 0.0, {}};
+
+    repo.begin();
+    repo.save_result(in, first);
+    repo.save_result(in, second);
+    repo.commit();
+
+    auto rows = repo.query_by_instrument("NVDA");
+    ASSERT_EQ(rows.size(), 2u);
+    EXPECT_DOUBLE_EQ(rows[0].price, 12.5);
+    EXPECT_DOUBLE_EQ(rows[1].price, 10.0);
+}

@@ -11,14 +11,18 @@ double norm_cdf(double x) { return 0.5 * std::erfc(-x / std::sqrt(2.0)); }
 double norm_pdf(double x) { return std::exp(-0.5 * x * x) / std::sqrt(2.0 * kPi); }
 
 void validate(const OptionInput& in) {
-    if (!(in.spot > 0.0) || !(in.strike > 0.0)) {
-        throw std::invalid_argument("spot and strike must be positive");
+    if (!std::isfinite(in.spot) || !(in.spot > 0.0) ||
+        !std::isfinite(in.strike) || !(in.strike > 0.0)) {
+        throw std::invalid_argument("spot and strike must be finite and positive");
     }
-    if (!(in.time_to_maturity > 0.0)) {
-        throw std::invalid_argument("time_to_maturity must be positive");
+    if (!std::isfinite(in.time_to_maturity) || !(in.time_to_maturity > 0.0)) {
+        throw std::invalid_argument("time_to_maturity must be finite and positive");
     }
-    if (!(in.volatility > 0.0)) {
-        throw std::invalid_argument("volatility must be positive");
+    if (!std::isfinite(in.risk_free_rate)) {
+        throw std::invalid_argument("risk_free_rate must be finite");
+    }
+    if (!std::isfinite(in.volatility) || !(in.volatility > 0.0)) {
+        throw std::invalid_argument("volatility must be finite and positive");
     }
 }
 }  // namespace

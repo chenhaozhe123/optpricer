@@ -1,6 +1,7 @@
 #include "optpricer/domain/black_scholes.hpp"
 #include <gtest/gtest.h>
 #include <cmath>
+#include <limits>
 
 using namespace optpricer::domain;
 
@@ -30,4 +31,15 @@ TEST(BlackScholes, InvalidInputThrows) {
     OptionInput bad{"X", OptionType::Call, -1.0, 100.0, 1.0, 0.05, 0.2, 0.0};
     BlackScholesEngine engine;
     EXPECT_THROW(engine.price(bad), std::invalid_argument);
+}
+
+TEST(BlackScholes, NonFiniteInputThrows) {
+    BlackScholesEngine engine;
+    OptionInput inf_spot{"X", OptionType::Call, std::numeric_limits<double>::infinity(),
+                         100.0, 1.0, 0.05, 0.2, 0.0};
+    EXPECT_THROW(engine.price(inf_spot), std::invalid_argument);
+
+    OptionInput nan_rate{"X", OptionType::Call, 100.0, 100.0, 1.0,
+                         std::numeric_limits<double>::quiet_NaN(), 0.2, 0.0};
+    EXPECT_THROW(engine.price(nan_rate), std::invalid_argument);
 }

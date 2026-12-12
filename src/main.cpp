@@ -5,6 +5,7 @@
 #include "optpricer/domain/monte_carlo.hpp"
 #include "optpricer/infrastructure/sqlite_repository.hpp"
 #include <CLI/CLI.hpp>
+#include <nlohmann/json.hpp>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -14,7 +15,9 @@ int main(int argc, char** argv) {
     app.set_version_flag("--version", "0.1.0");
 
     std::string db_path = "optpricer.db";
+    bool json_output = false;
     app.add_option("--db", db_path, "Path to SQLite database");
+    app.add_flag("--json", json_output, "Emit JSONL output to stdout");
 
     // price
     auto* price_cmd = app.add_subcommand("price", "Price a single option");
@@ -32,8 +35,14 @@ int main(int argc, char** argv) {
     // batch
     auto* batch_cmd = app.add_subcommand("batch", "Batch price from CSV");
     std::string csv_path;
+    std::string batch_engine = "bs";
+    std::size_t paths = 100'000, threads = 0;
     bool persist = false;
     batch_cmd->add_option("--csv", csv_path)->required();
+    batch_cmd->add_option("--engine", batch_engine, "Pricing engine: bs or mc")
+        ->check(CLI::IsMember({"bs", "mc"}));
+    batch_cmd->add_option("--paths", paths, "Monte Carlo paths (when --engine mc)");
+    batch_cmd->add_option("--threads", threads, "Monte Carlo threads (when --engine mc)");
     batch_cmd->add_flag("--persist", persist, "Persist results to SQLite");
 
     // iv
@@ -48,13 +57,13 @@ int main(int argc, char** argv) {
 
     // mc
     auto* mc_cmd = app.add_subcommand("mc", "Monte Carlo pricing");
+    mc_cmd->add_option("--instrument", instrument);
     mc_cmd->add_option("--spot", spot)->required();
     mc_cmd->add_option("--strike", strike)->required();
     mc_cmd->add_option("--ttm", ttm)->required();
     mc_cmd->add_option("--rate", rate)->required();
     mc_cmd->add_option("--vol", vol)->required();
     mc_cmd->add_option("--type", type_str)->check(CLI::IsMember({"C", "P"}));
-    std::size_t paths = 100'000, threads = 0;
     mc_cmd->add_option("--paths", paths);
     mc_cmd->add_option("--threads", threads);
 
@@ -68,7 +77,7 @@ int main(int argc, char** argv) {
     try {
         auto to_type = [&](const std::string& s) {
             return (s == "P" || s == "Put") ? optpricer::domain::OptionType::Put
-                                             : optpricer::domain::OptionType::Call;
+                                            : optpricer::domain::OptionType::Call;
         };
 
         if (*price_cmd) {
@@ -77,11 +86,31 @@ int main(int argc, char** argv) {
             optpricer::domain::OptionInput in{instrument, to_type(type_str),
                                              spot, strike, ttm, rate, vol, 0.0};
             auto r = svc.price(in);
-            std::cout << "price=" << r.price << " delta=" << r.greeks.delta
-                      << " gamma=" << r.greeks.gamma << " vega=" << r.greeks.vega
-                      << " theta=" << r.greeks.theta << " rho=" << r.greeks.rho << '\n';
+            if (json_output) {
+                nlohmann::json j{
+                    {"instrument", r.instrument},
+                    {"price", r.price},
+                    {"delta", r.greeks.delta},
+                    {"gamma", r.greeks.gamma},
+                    {"vega", r.greeks.vega},
+                    {"theta", r.greeks.theta},
+                    {"rho", r.greeks.rho}};
+                std::cout << j.dump() << '\n';
+            } else {
+                std::cout << "price=" << r.price << " delta=" << r.greeks.delta
+                          << " gamma=" << r.greeks.gamma << " vega=" << r.greeks.vega
+                          << " theta=" << r.greeks.theta << " rho=" << r.greeks.rho << '\n';
+            }
         } else if (*batch_cmd) {
-            auto engine = std::make_shared<optpricer::domain::BlackScholesEngine>();
+            std::shared_ptr<optpricer::domain::IPricingEngine> engine;
+            if (batch_engine == "mc") {
+                optpricer::domain::MonteCarloConfig cfg;
+                cfg.paths = paths;
+                cfg.threads = threads;
+                engine = std::make_shared<optpricer::domain::MonteCarloEngine>(cfg);
+            } else {
+                engine = std::make_shared<optpricer::domain::BlackScholesEngine>();
+            }
             auto svc = std::make_shared<optpricer::application::PricingService>(engine);
             std::shared_ptr<optpricer::infrastructure::SqliteRepository> repo;
             if (persist) {
@@ -96,9 +125,17 @@ int main(int argc, char** argv) {
             optpricer::domain::OptionInput in{instrument, to_type(type_str),
                                              spot, strike, ttm, rate, 0.2, market_price};
             auto r = optpricer::domain::implied_volatility_newton(in);
-            std::cout << "implied_volatility=" << r.volatility
-                      << " iterations=" << r.iterations
-                      << " converged=" << (r.converged ? "true" : "false") << '\n';
+            if (json_output) {
+                nlohmann::json j{
+                    {"implied_volatility", r.volatility},
+                    {"iterations", r.iterations},
+                    {"converged", r.converged}};
+                std::cout << j.dump() << '\n';
+            } else {
+                std::cout << "implied_volatility=" << r.volatility
+                          << " iterations=" << r.iterations
+                          << " converged=" << (r.converged ? "true" : "false") << '\n';
+            }
         } else if (*mc_cmd) {
             optpricer::domain::MonteCarloConfig cfg;
             cfg.paths = paths;
@@ -108,13 +145,34 @@ int main(int argc, char** argv) {
             optpricer::domain::OptionInput in{instrument, to_type(type_str),
                                              spot, strike, ttm, rate, vol, 0.0};
             auto r = svc.price(in);
-            std::cout << "mc_price=" << r.price << '\n';
+            if (json_output) {
+                nlohmann::json j{
+                    {"instrument", r.instrument},
+                    {"mc_price", r.price},
+                    {"std_error", r.std_error}};
+                std::cout << j.dump() << '\n';
+            } else {
+                std::cout << "mc_price=" << r.price
+                          << " std_error=" << r.std_error << '\n';
+            }
         } else if (*query_cmd) {
             optpricer::infrastructure::SqliteRepository repo(db_path);
             repo.init_schema();
             auto results = repo.query_by_instrument(query_instrument);
             for (const auto& r : results) {
-                std::cout << r.instrument << " price=" << r.price << '\n';
+                if (json_output) {
+                    nlohmann::json j{
+                        {"instrument", r.instrument},
+                        {"price", r.price},
+                        {"delta", r.greeks.delta},
+                        {"gamma", r.greeks.gamma},
+                        {"vega", r.greeks.vega},
+                        {"theta", r.greeks.theta},
+                        {"rho", r.greeks.rho}};
+                    std::cout << j.dump() << '\n';
+                } else {
+                    std::cout << r.instrument << " price=" << r.price << '\n';
+                }
             }
         } else {
             std::cerr << app.help() << '\n';

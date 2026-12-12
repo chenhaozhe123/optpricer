@@ -10,11 +10,16 @@ ImpliedVolResult implied_volatility_newton(const OptionInput& input,
                                            double initial_guess,
                                            double tolerance,
                                            int max_iterations) {
-    if (!(input.spot > 0.0) || !(input.strike > 0.0) || !(input.time_to_maturity > 0.0)) {
-        throw std::invalid_argument("spot, strike, and time_to_maturity must be positive");
+    if (!std::isfinite(input.spot) || !(input.spot > 0.0) ||
+        !std::isfinite(input.strike) || !(input.strike > 0.0) ||
+        !std::isfinite(input.time_to_maturity) || !(input.time_to_maturity > 0.0)) {
+        throw std::invalid_argument("spot, strike, and time_to_maturity must be finite and positive");
     }
-    if (!(input.market_price > 0.0)) {
-        throw std::invalid_argument("market_price must be positive");
+    if (!std::isfinite(input.risk_free_rate)) {
+        throw std::invalid_argument("risk_free_rate must be finite");
+    }
+    if (!std::isfinite(input.market_price) || !(input.market_price > 0.0)) {
+        throw std::invalid_argument("market_price must be finite and positive");
     }
 
     // Check strict European no-arbitrage bounds before root finding.

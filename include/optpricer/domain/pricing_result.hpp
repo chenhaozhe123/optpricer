@@ -14,6 +14,7 @@ struct Greeks {
 struct PricingResult {
     std::string instrument;
     double price{0.0};
+    double std_error{0.0};
     double implied_volatility{0.0};
     Greeks greeks{};
 };

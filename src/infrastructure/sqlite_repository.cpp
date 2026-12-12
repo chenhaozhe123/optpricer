@@ -51,8 +51,8 @@ void SqliteRepository::init_schema() {
             rho REAL NOT NULL,
             created_at TEXT NOT NULL DEFAULT (datetime('now'))
         );
-        CREATE INDEX IF NOT EXISTS idx_pricing_instrument
-            ON pricing_results(instrument);
+        CREATE INDEX IF NOT EXISTS idx_pricing_instrument_created
+            ON pricing_results(instrument, created_at DESC, id DESC);
     )SQL";
     Impl::check(sqlite3_exec(impl_->db, sql, nullptr, nullptr, nullptr), impl_->db);
 }
@@ -112,7 +112,7 @@ std::vector<domain::PricingResult> SqliteRepository::query_by_instrument(
     const char* sql = R"SQL(
         SELECT instrument, price, delta, gamma, vega, theta, rho
         FROM pricing_results WHERE instrument = ?
-        ORDER BY created_at DESC LIMIT 100;
+        ORDER BY created_at DESC, id DESC LIMIT 100;
     )SQL";
     sqlite3_stmt* st = nullptr;
     Impl::check(sqlite3_prepare_v2(impl_->db, sql, -1, &st, nullptr), impl_->db);

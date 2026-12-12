@@ -54,6 +54,7 @@ docker run --rm optpricer:local price --spot 100 --strike 100 --ttm 1 --rate 0.0
 
 Global options:
 - `--db <path>`: Path to SQLite database (default: `optpricer.db`)
+- `--json`: Emit JSONL output to `stdout` on `price`, `iv`, `mc`, and `query` (`batch` always emits JSONL)
 - `--version`: Print version (`0.1.0`)
 
 ### 3.1 Single Option Pricing (`price`)
@@ -69,6 +70,10 @@ Global options:
 With SQLite persistence enabled:
 ```bash
 ./build/optpricer --db optpricer.db batch --csv examples/sample_options.csv --persist
+```
+Using Monte Carlo engine for batch pricing:
+```bash
+./build/optpricer batch --csv examples/sample_options.csv --engine mc --paths 100000 --threads 4
 ```
 
 ### 3.3 Implied Volatility (`iv`)

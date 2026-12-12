@@ -39,7 +39,7 @@ static void BM_MonteCarlo_ThreadScaling(benchmark::State& state) {
     }
     state.SetItemsProcessed(state.iterations() * static_cast<int64_t>(cfg.paths));
 }
-BENCHMARK(BM_MonteCarlo_ThreadScaling)->Arg(1)->Arg(2)->Arg(4);
+BENCHMARK(BM_MonteCarlo_ThreadScaling)->Arg(1)->Arg(2)->Arg(4)->UseRealTime();
 
 static void BM_CsvParser(benchmark::State& state) {
     std::string payload = "instrument,type,spot,strike,ttm,rate,volatility,market_price\n";

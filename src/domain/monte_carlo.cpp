@@ -15,14 +15,18 @@ constexpr double kTwoPi = 6.28318530717958647692;
 constexpr std::size_t kBatchSize = 64;
 
 void validate(const OptionInput& in) {
-    if (!(in.spot > 0.0) || !(in.strike > 0.0)) {
-        throw std::invalid_argument("spot and strike must be positive");
+    if (!std::isfinite(in.spot) || !(in.spot > 0.0) ||
+        !std::isfinite(in.strike) || !(in.strike > 0.0)) {
+        throw std::invalid_argument("spot and strike must be finite and positive");
     }
-    if (!(in.time_to_maturity > 0.0)) {
-        throw std::invalid_argument("time_to_maturity must be positive");
+    if (!std::isfinite(in.time_to_maturity) || !(in.time_to_maturity > 0.0)) {
+        throw std::invalid_argument("time_to_maturity must be finite and positive");
     }
-    if (!(in.volatility > 0.0)) {
-        throw std::invalid_argument("volatility must be positive");
+    if (!std::isfinite(in.risk_free_rate)) {
+        throw std::invalid_argument("risk_free_rate must be finite");
+    }
+    if (!std::isfinite(in.volatility) || !(in.volatility > 0.0)) {
+        throw std::invalid_argument("volatility must be finite and positive");
     }
 }
 
@@ -71,16 +75,23 @@ inline void box_muller_pair(Xoshiro256Plus& rng, double& z0, double& z1) noexcep
     z1 = r * std::sin(theta);
 }
 
-double simulate_chunk(std::size_t n,
-                      unsigned int seed,
-                      OptionType type,
-                      double S,
-                      double K,
-                      double drift,
-                      double vol_sqrtT,
-                      bool antithetic) {
+struct ChunkStats {
+    double sum{0.0};
+    double sample_sum{0.0};
+    double sample_sum_sq{0.0};
+    std::size_t sample_count{0};
+};
+
+ChunkStats simulate_chunk(std::size_t n,
+                          unsigned int seed,
+                          OptionType type,
+                          double S,
+                          double K,
+                          double drift,
+                          double vol_sqrtT,
+                          bool antithetic) {
     Xoshiro256Plus rng(static_cast<std::uint64_t>(seed));
-    double acc = 0.0;
+    ChunkStats stats;
 
     std::array<double, kBatchSize> z_buf{};
     std::array<double, kBatchSize> st_pos{};
@@ -105,20 +116,35 @@ double simulate_chunk(std::size_t n,
             }
             if (type == OptionType::Call) {
                 for (std::size_t i = 0; i < chunk; ++i) {
-                    acc += std::max(st_pos[i] - K, 0.0) + std::max(st_neg[i] - K, 0.0);
+                    const double p1 = std::max(st_pos[i] - K, 0.0);
+                    const double p2 = std::max(st_neg[i] - K, 0.0);
+                    const double avg = 0.5 * (p1 + p2);
+                    stats.sum += p1 + p2;
+                    stats.sample_sum += avg;
+                    stats.sample_sum_sq += avg * avg;
                 }
             } else {
                 for (std::size_t i = 0; i < chunk; ++i) {
-                    acc += std::max(K - st_pos[i], 0.0) + std::max(K - st_neg[i], 0.0);
+                    const double p1 = std::max(K - st_pos[i], 0.0);
+                    const double p2 = std::max(K - st_neg[i], 0.0);
+                    const double avg = 0.5 * (p1 + p2);
+                    stats.sum += p1 + p2;
+                    stats.sample_sum += avg;
+                    stats.sample_sum_sq += avg * avg;
                 }
             }
+            stats.sample_count += chunk;
             done += chunk;
         }
         if (n % 2 == 1) {
             double z0 = 0.0, unused = 0.0;
             box_muller_pair(rng, z0, unused);
             const double st = S * std::exp(drift + vol_sqrtT * z0);
-            acc += (type == OptionType::Call) ? std::max(st - K, 0.0) : std::max(K - st, 0.0);
+            const double p = (type == OptionType::Call) ? std::max(st - K, 0.0) : std::max(K - st, 0.0);
+            stats.sum += p;
+            stats.sample_sum += p;
+            stats.sample_sum_sq += p * p;
+            stats.sample_count += 1;
         }
     } else {
         std::size_t done = 0;
@@ -136,17 +162,24 @@ double simulate_chunk(std::size_t n,
             }
             if (type == OptionType::Call) {
                 for (std::size_t i = 0; i < chunk; ++i) {
-                    acc += std::max(st_pos[i] - K, 0.0);
+                    const double p = std::max(st_pos[i] - K, 0.0);
+                    stats.sum += p;
+                    stats.sample_sum += p;
+                    stats.sample_sum_sq += p * p;
                 }
             } else {
                 for (std::size_t i = 0; i < chunk; ++i) {
-                    acc += std::max(K - st_pos[i], 0.0);
+                    const double p = std::max(K - st_pos[i], 0.0);
+                    stats.sum += p;
+                    stats.sample_sum += p;
+                    stats.sample_sum_sq += p * p;
                 }
             }
+            stats.sample_count += chunk;
             done += chunk;
         }
     }
-    return acc;
+    return stats;
 }
 }  // namespace
 
@@ -170,7 +203,7 @@ PricingResult MonteCarloEngine::price(const OptionInput& in) const {
     const double df = std::exp(-r * T);
 
     const std::size_t n_threads = config_.threads;
-    double total = 0.0;
+    ChunkStats total;
 
     if (n_threads == 1 || !pool_) {
         // Fast path: execute directly on caller thread without synchronization overhead.
@@ -180,7 +213,7 @@ PricingResult MonteCarloEngine::price(const OptionInput& in) const {
         const std::size_t per_thread = config_.paths / n_threads;
         const std::size_t remainder = config_.paths % n_threads;
 
-        std::vector<double> partial(n_threads, 0.0);
+        std::vector<ChunkStats> partial(n_threads);
         std::vector<std::future<void>> futures;
         futures.reserve(n_threads);
 
@@ -193,12 +226,23 @@ PricingResult MonteCarloEngine::price(const OptionInput& in) const {
             }));
         }
         for (auto& f : futures) f.get();
-        for (double v : partial) total += v;
+        for (const auto& s : partial) {
+            total.sum += s.sum;
+            total.sample_sum += s.sample_sum;
+            total.sample_sum_sq += s.sample_sum_sq;
+            total.sample_count += s.sample_count;
+        }
     }
 
     PricingResult res;
     res.instrument = in.instrument;
-    res.price = df * (total / static_cast<double>(config_.paths));
+    res.price = df * (total.sum / static_cast<double>(config_.paths));
+    if (total.sample_count > 1) {
+        const double n_samples = static_cast<double>(total.sample_count);
+        const double mean = total.sample_sum / n_samples;
+        const double var = std::max(0.0, (total.sample_sum_sq / n_samples) - mean * mean);
+        res.std_error = df * std::sqrt(var / n_samples);
+    }
     return res;
 }
 

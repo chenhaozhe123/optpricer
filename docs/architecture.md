@@ -51,8 +51,18 @@ CLI  ──►  Application  ──►  Domain
 ### 2.4 High-Throughput SQLite Persistence (`SqliteRepository`)
 - **Design**:
   - `PRAGMA journal_mode=WAL;` and `PRAGMA synchronous=NORMAL;` allow concurrent reads and reduce fsync overhead.
+  - Composite index `(instrument, created_at DESC, id DESC)` supports `query_by_instrument` without extra sorting and breaks ties within the same second deterministically.
   - `SqliteRepository::save_result` prepares `INSERT INTO pricing_results ...` once and reuses the `sqlite3_stmt*` handle via `sqlite3_reset` / `sqlite3_clear_bindings`.
   - `BatchService::process_csv` wraps the entire batch in a single explicit transaction (`BEGIN TRANSACTION;` ... `COMMIT;` / `ROLLBACK;`).
+
+### 2.5 Measured CI Baseline (`optpricer_bench`, Ubuntu 24.04 Release)
+Observed on GitHub Actions (`4 x 3.29 GHz` runner, `-DCMAKE_BUILD_TYPE=Release`):
+- `BM_BlackScholes`: **43.6 ns/op** (~23.0M options/s)
+- `BM_ImpliedVol`: **141 ns/op** (~7.1M solves/s)
+- `BM_MonteCarlo_ThreadScaling/1` (100k paths): **1.45 ms** (~68.9M paths/s)
+- `BM_MonteCarlo_ThreadScaling/2` (100k paths): **0.76 ms** (1.90x wall-time speedup)
+- `BM_MonteCarlo_ThreadScaling/4` (100k paths): **0.66 ms** (2.19x wall-time speedup)
+- `BM_CsvParser` (1000 rows): **180.5 µs** (~5.54M rows/s)
 
 ---
 
