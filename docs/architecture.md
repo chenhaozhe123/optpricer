@@ -42,11 +42,11 @@ CLI  ──►  Application  ──►  Domain
 - **Design**:
   - `domain::ThreadPool` (`include/optpricer/domain/thread_pool.hpp`) maintains a persistent pool of worker threads using only C++20 standard library primitives (`std::thread`, `std::mutex`, `std::condition_variable`, `std::packaged_task`).
   - When `threads == 1`, `MonteCarloEngine::price` takes a lock-free inline fast path on the caller thread.
-  - When `threads > 1`, work is partitioned across workers; each worker uses a stack-local `std::mt19937_64` seeded deterministically (`seed + t * 7919u`) and accumulates into a local register before writing a single `double` to `partial[t]`, eliminating false sharing and lock contention.
+  - When `threads > 1`, work is partitioned across workers; each worker uses a stack-local `Xoshiro256Plus` PRNG seeded deterministically via SplitMix64 (`seed + t * 7919u`) and processes paths in `kBatchSize = 64` stack batches so `std::exp` and payoff loops are SIMD-friendly, accumulating into a local register before writing a single `double` to `partial[t]`.
   - Antithetic variates (`z` and `-z`) are enabled by default to reduce estimator variance without extra normal-distribution draws.
 
-### 2.3 Zero-Allocation Parsing (`CsvParser`)
-- **Design**: `CsvParser` parses numeric fields using `std::from_chars` over `std::string_view` (locale-independent, no heap allocations, no exceptions on bad numbers) and reuses a pre-reserved `std::vector<std::string_view>` across all rows via `split_into()`.
+### 2.3 Streaming Parsing & Zero-DOM JSONL Serialization (`CsvParser`, `BatchService`)
+- **Design**: `CsvParser::parse_stream()` streams CSV files line-by-line without buffering the whole file in memory, parsing numeric fields with `std::from_chars` over `std::string_view` and reusing a pre-reserved `std::vector<std::string_view>` via `split_into()`. `BatchService::process_csv()` formats JSONL directly into a single reusable `std::string` buffer via `std::to_chars`, eliminating per-row `nlohmann::json` DOM heap allocations.
 
 ### 2.4 High-Throughput SQLite Persistence (`SqliteRepository`)
 - **Design**:

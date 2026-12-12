@@ -7,6 +7,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(OPTPRICER_BUILD_TESTS "Build unit tests" ON)
+option(OPTPRICER_NATIVE_ARCH "Enable -march=native for Release builds" OFF)
+option(OPTPRICER_ENABLE_LTO "Enable Link-Time Optimization (LTO)" OFF)
 
 include(FetchContent)
 
@@ -49,6 +51,12 @@ target_link_libraries(optpricer_core PUBLIC
   SQLite::SQLite3
   Threads::Threads)
 target_compile_options(optpricer_core PRIVATE -Wall -Wextra -Wpedantic)
+if(OPTPRICER_NATIVE_ARCH AND CMAKE_BUILD_TYPE STREQUAL "Release")
+  target_compile_options(optpricer_core PRIVATE -march=native)
+endif()
+if(OPTPRICER_ENABLE_LTO)
+  set_property(TARGET optpricer_core PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
+endif()
 
 add_executable(optpricer src/main.cpp)
 target_link_libraries(optpricer PRIVATE optpricer_core CLI11::CLI11)
@@ -64,7 +72,9 @@ if(OPTPRICER_BUILD_TESTS)
     tests/test_black_scholes.cpp
     tests/test_implied_vol.cpp
     tests/test_monte_carlo.cpp
-    tests/test_csv_parser.cpp)
+    tests/test_csv_parser.cpp
+    tests/test_sqlite_repository.cpp
+    tests/test_batch_service.cpp)
   target_link_libraries(optpricer_tests PRIVATE optpricer_core GTest::gtest_main)
   include(GoogleTest)
   gtest_discover_tests(optpricer_tests)

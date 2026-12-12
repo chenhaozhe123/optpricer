@@ -14,13 +14,18 @@ void split_into(std::string_view line, char delim, std::vector<std::string_view>
     std::size_t start = 0;
     while (true) {
         const std::size_t end = line.find(delim, start);
-        if (end == std::string_view::npos) { out.push_back(line.substr(start)); break; }
+        if (end == std::string_view::npos) {
+            out.push_back(line.substr(start));
+            break;
+        }
         out.push_back(line.substr(start, end - start));
         start = end + 1;
     }
 }
 
 std::optional<double> to_double(std::string_view s) {
+    // Strip trailing '\r' if CRLF input is encountered on Linux.
+    if (!s.empty() && s.back() == '\r') s.remove_suffix(1);
     double v = 0.0;
     const auto res = std::from_chars(s.data(), s.data() + s.size(), v);
     if (res.ec != std::errc{} || res.ptr != s.data() + s.size()) return std::nullopt;
@@ -29,30 +34,38 @@ std::optional<double> to_double(std::string_view s) {
 
 }  // namespace
 
-CsvParseResult CsvParser::parse(std::istream& input) const {
-    CsvParseResult result;
+void CsvParser::parse_stream(
+    std::istream& input,
+    const std::function<void(const domain::OptionInput&)>& on_option,
+    const std::function<void(const CsvParseError&)>& on_error) const {
     std::string line;
     std::size_t line_number = 0;
-    if (!std::getline(input, line)) return result;  // skip header
+    if (!std::getline(input, line)) return;  // skip header
     ++line_number;
 
     std::vector<std::string_view> f;
     f.reserve(8);
+    domain::OptionInput o;
+
     while (std::getline(input, line)) {
         ++line_number;
-        if (line.empty()) continue;
+        if (line.empty() || (line.size() == 1 && line[0] == '\r')) continue;
         split_into(line, ',', f);
         if (f.size() < 8) {
-            result.errors.push_back({line_number, "expected 8 fields"});
+            on_error({line_number, "expected 8 fields"});
             continue;
         }
         try {
-            domain::OptionInput o;
-            o.instrument = std::string(f[0]);
+            o.instrument.assign(f[0].data(), f[0].size());
             const auto& t = f[1];
-            if (t == "C" || t == "Call" || t == "call") o.type = domain::OptionType::Call;
-            else if (t == "P" || t == "Put" || t == "put") o.type = domain::OptionType::Put;
-            else { result.errors.push_back({line_number, "invalid option type"}); continue; }
+            if (t == "C" || t == "Call" || t == "call") {
+                o.type = domain::OptionType::Call;
+            } else if (t == "P" || t == "Put" || t == "put") {
+                o.type = domain::OptionType::Put;
+            } else {
+                on_error({line_number, "invalid option type"});
+                continue;
+            }
 
             const auto spot = to_double(f[2]);
             const auto strike = to_double(f[3]);
@@ -61,27 +74,50 @@ CsvParseResult CsvParser::parse(std::istream& input) const {
             const auto vol = to_double(f[6]);
             const auto mp = to_double(f[7]);
             if (!spot || !strike || !ttm || !rate || !vol || !mp) {
-                result.errors.push_back({line_number, "numeric parse failure"});
+                on_error({line_number, "numeric parse failure"});
                 continue;
             }
-            o.spot = *spot; o.strike = *strike; o.time_to_maturity = *ttm;
-            o.risk_free_rate = *rate; o.volatility = *vol; o.market_price = *mp;
-            result.options.push_back(std::move(o));
+            o.spot = *spot;
+            o.strike = *strike;
+            o.time_to_maturity = *ttm;
+            o.risk_free_rate = *rate;
+            o.volatility = *vol;
+            o.market_price = *mp;
+            on_option(o);
         } catch (const std::exception& e) {
-            result.errors.push_back({line_number, e.what()});
+            on_error({line_number, e.what()});
         }
     }
+}
+
+void CsvParser::parse_file_stream(
+    const std::string& path,
+    const std::function<void(const domain::OptionInput&)>& on_option,
+    const std::function<void(const CsvParseError&)>& on_error) const {
+    std::ifstream f(path);
+    if (!f) {
+        on_error({0, "cannot open file: " + path});
+        return;
+    }
+    parse_stream(f, on_option, on_error);
+}
+
+CsvParseResult CsvParser::parse(std::istream& input) const {
+    CsvParseResult result;
+    parse_stream(
+        input,
+        [&](const domain::OptionInput& opt) { result.options.push_back(opt); },
+        [&](const CsvParseError& err) { result.errors.push_back(err); });
     return result;
 }
 
 CsvParseResult CsvParser::parse_file(const std::string& path) const {
-    std::ifstream f(path);
-    if (!f) {
-        CsvParseResult r;
-        r.errors.push_back({0, "cannot open file: " + path});
-        return r;
-    }
-    return parse(f);
+    CsvParseResult result;
+    parse_file_stream(
+        path,
+        [&](const domain::OptionInput& opt) { result.options.push_back(opt); },
+        [&](const CsvParseError& err) { result.errors.push_back(err); });
+    return result;
 }
 
 }  // namespace optpricer::infrastructure

@@ -22,7 +22,7 @@ sudo apt-get update && sudo apt-get install -y build-essential cmake git libsqli
 ## 2. Build & Verification
 
 ### Release Build (Required for Performance)
-Always build with `-DCMAKE_BUILD_TYPE=Release` so the compiler enables `-O3` optimizations:
+Always build with `-DCMAKE_BUILD_TYPE=Release` so the compiler enables `-O3` optimizations (add `-DOPTPRICER_NATIVE_ARCH=ON -DOPTPRICER_ENABLE_LTO=ON` for local machine-specific tuning):
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j"$(nproc)"
